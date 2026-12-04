@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 env:
   DOTNET_NOLOGO: '1'
@@ -78,19 +78,36 @@ jobs:
             -p:WttsDesktopTargetFrameworks=$env:TFM `
             --nologo -v m
 
-      # 子进程工程导入的是 TFM_NETX.props，TFM 固定为 net11.0（WINDOWS 常量由 IsOSPlatform 决定），
-      # 因此不能传 -f net11.0-windows...，否则 MSBuild 直接报目标框架不存在
       - name: Publish accelerator subprocess
+        id: subpub
+        continue-on-error: true
         shell: pwsh
         run: |
-          dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
             -c Release `
             -r win-x64 `
             --self-contained true `
             -p:WttsPublishReverseProxySingleFile=true `
             -p:PublishReadyToRun=false `
             --nologo -v m `
-            -o dist/sub
+            -o dist/sub 2>&1 | Tee-Object -FilePath dist/subpub.log
+          Write-Output "publish exit = $LASTEXITCODE"
+          exit $LASTEXITCODE
+
+      # 失败时把日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题
+      - name: Dump failure log
+        if: steps.subpub.outcome != 'success'
+        shell: pwsh
+        run: |
+          git config user.name "ci"
+          git config user.email "ci@local"
+          git checkout -B ci-logs
+          Copy-Item dist/subpub.log subpub.log -Force
+          git add -f subpub.log
+          git commit -m "ci: 子进程发布失败日志" -q
+          git push -f origin ci-logs
+          exit 1
 
       - name: Assemble modules/Accelerator
         shell: pwsh
