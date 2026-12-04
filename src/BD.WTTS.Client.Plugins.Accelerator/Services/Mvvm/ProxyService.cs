@@ -134,7 +134,9 @@ public sealed partial class ProxyService
             return [];
         var data = ProxyDomains.Items
             .Where(x => x.Items != null)
-            .SelectMany(s => s.Items!.Where(w => w.ThreeStateEnable != false))
+            // 仅下发内置规则集中标记为可用的条目，避免不可用规则产生无效监听
+            .SelectMany(s => s.Items!.Where(w => w.ThreeStateEnable != false
+                && BuiltinAccelerateProjectProvider.Instance.GetStatus(w.Id) is not { IsUsable: false }))
             .Select(item =>
             {
                 //过滤部分选中的子项
@@ -167,6 +169,29 @@ public sealed partial class ProxyService
     }
 
     public IReadOnlyCollection<AccelerateProjectDTO>? EnableProxyDomains => GetEnableProxyDomains().ToImmutableArray();
+
+    /// <summary>
+    /// 计算需要对 ClientHello 做分片的主机集合（来源：规则集的 sniBlockMitigation）
+    /// <para>分片用于缓解 SNI 型 DPI 阻断：使 ClientHello 中的 SNI 不落在首个 TCP 段。</para>
+    /// </summary>
+    /// <param name="domains">已启用的加速项目</param>
+    /// <returns>分号分隔的 SNI 列表；没有需要分片的规则时返回 <see langword="null"/></returns>
+    static string? GetSniFragmentHosts(IReadOnlyCollection<AccelerateProjectDTO>? domains)
+    {
+        if (!domains.Any_Nullable())
+            return null;
+
+        var provider = BuiltinAccelerateProjectProvider.Instance;
+        var hosts = domains
+            .Where(x => provider.GetStatus(x.Id) is { UseClientHelloFragmentation: true })
+            // 分片按 SNI 判定，SNI 即规则中的 MatchDomainNames
+            .SelectMany(x => x.DomainNamesArray)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        return hosts.Length == 0 ? null : string.Join(';', hosts);
+    }
 
     //static IEnumerable<AccelerateProjectDTO>? GetProxyDomainsItems(AccelerateProjectDTO accelerates)
     //{
@@ -383,27 +408,12 @@ public sealed partial class ProxyService
         try
         {
             ProxyDomains.Clear();
-            try
-            {
-                // 加载代理服务数据；网络不可用时继续尝试本地缓存。
-                var client = IMicroServiceClient.Instance.Accelerate;
-#if DEBUG
-                var stopwatch = Stopwatch.StartNew();
-#endif
-                var result = await client.All().WaitAsync(TimeSpan.FromSeconds(20));
-#if DEBUG
-                stopwatch.Stop();
-                Toast.Show(ToastIcon.Info, Strings.Info_LoadingAgentTakesTime____.Format(stopwatch.ElapsedMilliseconds, result.IsSuccess, result.Code, result.Content?.Count));
-#endif
-                if (result.IsSuccess && result.Content != null)
-                    ProxyDomains.AddOrUpdate(result.Content);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(nameof(ProxyService), ex, "Could not load accelerator projects from the server.");
-            }
 
-            LoadOrSaveLocalAccelerate();
+            // 规则集随程序集一起编译（EmbeddedResource），启动时只读加载：
+            // 不再请求服务端接口，也不再读写 LOCAL_ACCELERATE.json 缓存。
+            var groups = BuiltinAccelerateProjectProvider.Instance.Reload();
+            if (groups.Any_Nullable())
+                ProxyDomains.AddOrUpdate(groups);
 
             if (ProxySettings.SupportProxyServicesStatus.Value.Any_Nullable() && ProxyDomains.Items.Any_Nullable())
             {
@@ -411,6 +421,9 @@ public sealed partial class ProxyService
                 var enableItems = ProxySettings.SupportProxyServicesStatus.Value;
                 RestoreAccelerateEnableAllIds(items, enableItems);
             }
+
+            // 历史版本保存的勾选可能包含当前透传模式不可用的条目，统一回收
+            DisableUnavailableRules();
         }
         finally
         {
@@ -421,42 +434,21 @@ public sealed partial class ProxyService
 
     public static bool IsChangeSupportProxyServicesStatus { get; set; }
 
-    private void LoadOrSaveLocalAccelerate()
+
+    /// <summary>
+    /// 关闭 SNI 透传模式下不可用的规则
+    /// <para>内置规则集为单层结构，这里无需递归处理子项目。</para>
+    /// </summary>
+    void DisableUnavailableRules()
     {
-        var localAccelerateFilePath = Path.Combine(Plugin.Instance.AppDataDirectory,
-            "LOCAL_ACCELERATE.json");
-        if (ProxyDomains.Items.Any_Nullable())
+        if (!ProxyDomains.Items.Any_Nullable())
+            return;
+
+        var provider = BuiltinAccelerateProjectProvider.Instance;
+        foreach (var item in ProxyDomains.Items!.SelectMany(s => s.Items ?? []))
         {
-            if (IOPath.TryOpen(localAccelerateFilePath,
-                FileMode.Create, FileAccess.Write, FileShare.Read,
-                out var fileStream, out var _))
-            {
-                using var stream = fileStream;
-                Serialization.AccelerateCacheSerializer.Serialize(stream, ProxyDomains.Items);
-            }
-        }
-        else
-        {
-            if (File.Exists(localAccelerateFilePath) &&
-                IOPath.TryOpenRead(localAccelerateFilePath,
-                out var fileStream, out var _))
-            {
-                using var stream = fileStream;
-                ProxyDomains.Clear();
-                List<AccelerateProjectGroupDTO>? accelerates = null;
-                try
-                {
-                    accelerates = Serialization.AccelerateCacheSerializer.Deserialize(stream);
-                }
-                catch (Exception ex)
-                {
-                    Log.Error(nameof(ProxyService), ex, nameof(LoadOrSaveLocalAccelerate));
-                }
-                if (accelerates.Any_Nullable())
-                {
-                    ProxyDomains.AddOrUpdate(accelerates!);
-                }
-            }
+            if (item.Checked && provider.GetStatus(item.Id) is { IsUsable: false })
+                item.Checked = false;
         }
     }
 
@@ -543,12 +535,16 @@ public sealed partial class ProxyService
         Toast.Show(ToastIcon.Success, Strings.FixNetworkComplete);
     }
 
+    /// <summary>
+    /// 探测本机 IPv6 出网能力
+    /// <para>原实现请求服务端接口返回出口 IPv6 地址；规则集内置化后不再依赖服务端，
+    /// 改为本地探测：本机存在全局 IPv6 地址且能连通公网 IPv6 目标才算支持。</para>
+    /// </summary>
     public async Task<bool> RefreshIpv6Support()
     {
-        var result = await IMicroServiceClient.Instance.Accelerate.GetMyIP(ipV6: true);
-        if (!result.IsSuccess) return false;
-        IPv6AddresString = result.Content;
-        return !string.IsNullOrEmpty(IPv6AddresString);
+        var result = await Ipv6SupportProbe.ProbeAsync();
+        IPv6AddresString = result.Address;
+        return result.Supported;
     }
 
     public void Dispose()

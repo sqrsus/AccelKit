@@ -19,6 +19,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- 内置加速规则集：编译进程序集，运行期只读，修改后需重新编译 -->
+		<EmbeddedResource Include="Rulesets\accelerate-projects.json">
+			<LogicalName>BD.WTTS.Rulesets.accelerate-projects.json</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
+
+	<ItemGroup>
 		<Compile Include="..\AssemblyInfo.Xaml.cs">
 			<LinkBase>Properties</LinkBase>
 		</Compile>

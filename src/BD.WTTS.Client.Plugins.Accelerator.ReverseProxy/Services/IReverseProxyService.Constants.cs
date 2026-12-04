@@ -123,6 +123,11 @@ public partial interface IReverseProxySettings
     /// 服务端代理令牌
     /// </summary>
     string? ServerSideProxyToken { get; set; }
+
+    /// <summary>
+    /// 需要做 ClientHello 分片的主机列表，分号分隔；为空表示不分片
+    /// </summary>
+    string? SniFragmentHosts { get; set; }
 }
 
 [MP2Obj(GenerateType.VersionTolerant, SerializeLayout.Explicit)]
@@ -154,7 +159,12 @@ public readonly partial record struct ReverseProxySettings(
     [property:MP2Key(19)]
     bool IsSupportIpv6,
     [property:MP2Key(22)]
-    string? ServerSideProxyToken)
+    string? ServerSideProxyToken,
+    /// <summary>
+    /// 需要做 ClientHello 分片的主机列表，分号分隔；为空表示不分片
+    /// </summary>
+    [property:MP2Key(23)]
+    string? SniFragmentHosts)
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IPAddress GetProxyIp() => GetProxyIp(ProxyIp);
@@ -193,6 +203,7 @@ public readonly partial record struct ReverseProxySettings(
         settings.ProxyDNSAddresses = ProxyDNS;
         settings.IsSupportIpv6 = IsSupportIpv6;
         settings.ServerSideProxyToken = ServerSideProxyToken;
+        settings.SniFragmentHosts = SniFragmentHosts;
     }
 #endif
 }

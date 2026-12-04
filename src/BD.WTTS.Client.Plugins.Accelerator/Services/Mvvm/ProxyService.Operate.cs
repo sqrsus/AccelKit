@@ -168,11 +168,14 @@ partial class ProxyService
 #endif
         }
 
+        // SNI 阻断缓解：按内置规则集的 sniBlockMitigation 决定是否对 ClientHello 分片发送
+        string? sniFragmentHosts = GetSniFragmentHosts(proxyDomains);
+
         ReverseProxySettings reverseProxySettings = new(proxyDomains,
             proxyPort, proxyIp, proxyMode,
             enableHttpProxyToHttps, twoLevelAgentEnable, twoLevelAgentProxyType,
             twoLevelAgentIp, twoLevelAgentPortId, twoLevelAgentUserName, twoLevelAgentPassword, proxyDNS,
-            isSupportIpv6, proxyToken);
+            isSupportIpv6, proxyToken, sniFragmentHosts);
         var startProxyResult = await reverseProxyService.StartProxyAsync(Serializable.SMP2(reverseProxySettings));
         if (startProxyResult)
         {

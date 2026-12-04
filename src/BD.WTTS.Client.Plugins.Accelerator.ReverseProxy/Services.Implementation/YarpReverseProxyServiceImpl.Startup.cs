@@ -7,6 +7,17 @@ partial class YarpReverseProxyServiceImpl
 {
     Action<IServiceCollection>? ipcAddSingletonServices;
 
+    /// <summary>
+    /// 按启动参数构造 SNI 透传参数
+    /// <para>分片主机列表由主进程按内置规则集的 sniBlockMitigation 计算后下发。</para>
+    /// </summary>
+    SniPassthroughOptions CreateSniPassthroughOptions()
+    {
+        var options = new SniPassthroughOptions();
+        options.Configure(SniFragmentHosts);
+        return options;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     void StartupConfigureServices(IServiceCollection services)
     {
@@ -20,7 +31,7 @@ partial class YarpReverseProxyServiceImpl
         services.AddConfiguration(this);
         services.AddDomainResolve();
         services.AddReverseProxyHttpClient();
-        services.AddReverseProxyServer();
+        services.AddReverseProxyServer(CreateSniPassthroughOptions());
         services.AddFlowAnalyze();
 
 #if WINDOWS && !REMOVE_DNS_INTERCEPT

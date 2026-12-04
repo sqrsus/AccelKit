@@ -54,6 +54,9 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
 
     public string? ServerSideProxyToken { get; set; }
 
+    /// <inheritdoc cref="IReverseProxySettings.SniFragmentHosts"/>
+    public string? SniFragmentHosts { get; set; }
+
     /// <summary>
     /// 获取一个随机的未使用的端口
     /// </summary>

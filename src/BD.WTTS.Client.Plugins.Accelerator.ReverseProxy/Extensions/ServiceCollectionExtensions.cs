@@ -100,7 +100,8 @@ public static partial class ServiceCollectionExtensions
     /// <param name="services"></param>
     /// <returns></returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static IServiceCollection AddReverseProxyServer(this IServiceCollection services)
+    internal static IServiceCollection AddReverseProxyServer(this IServiceCollection services,
+        SniPassthroughOptions sniPassthroughOptions)
     {
         // https://github.com/dotnetcore/FastGithub/blob/2.1.4/FastGithub.HttpServer/ServiceCollectionExtensions.cs#L15
 
@@ -116,7 +117,7 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<TunnelMiddleware>()
 
             // SNI 透传：443 监听下不终结 TLS，按 ClientHello 中的 SNI 决定上游
-            .AddSingleton<SniPassthroughOptions>()
+            .AddSingleton(sniPassthroughOptions)
             .AddSingleton<SniPassthroughHandler>()
 
             //http
