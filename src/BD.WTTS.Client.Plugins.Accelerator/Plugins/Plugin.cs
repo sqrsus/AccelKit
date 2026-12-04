@@ -41,14 +41,13 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
     }
 
     readonly TaskCompletionSource<IReverseProxyService> reverseProxyService = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    readonly TaskCompletionSource<ICertificateManager> certificateManager = new(TaskCreationOptions.RunContinuationsAsynchronously);
     readonly BehaviorSubject<TrayToggleState> trayPreparation = new(TrayToggleState.Loading);
     int proxyInitializationState;
     internal Task ServicesReady { get; }
 
     public Plugin()
     {
-        ServicesReady = Task.WhenAll(reverseProxyService.Task, certificateManager.Task);
+        ServicesReady = Task.WhenAll(reverseProxyService.Task);
     }
 
     public override void ConfigureDemandServices(IServiceCollection services, Startup startup)
@@ -58,7 +57,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
 #if !DISABLE_ASPNET_CORE && (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
             // 添加反向代理服务（主进程插件）
             services.AddSingleton(_ => reverseProxyService.Task.GetAwaiter().GetResult());
-            services.AddSingleton(_ => certificateManager.Task.GetAwaiter().GetResult());
 #endif
         }
 
@@ -119,7 +117,7 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
 
     public override async ValueTask OnPeerConnected(bool isReconnected)
     {
-        if (!reverseProxyService.Task.IsCompletedSuccessfully || !certificateManager.Task.IsCompletedSuccessfully)
+        if (!reverseProxyService.Task.IsCompletedSuccessfully)
         {
             trayPreparation.OnNext(TrayToggleState.Loading);
             var ipc = IPCMainProcessService.Instance;
@@ -127,10 +125,7 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
             // 从子进程中获取 IPC 远程服务
             try
             {
-                if (!reverseProxyService.Task.IsCompletedSuccessfully)
-                    reverseProxyService.TrySetResult((await ipc.GetServiceAsync<IReverseProxyService>(moduleName)).ThrowIsNull());
-                if (!certificateManager.Task.IsCompletedSuccessfully)
-                    certificateManager.TrySetResult((await ipc.GetServiceAsync<ICertificateManager>(moduleName)).ThrowIsNull());
+                reverseProxyService.TrySetResult((await ipc.GetServiceAsync<IReverseProxyService>(moduleName)).ThrowIsNull());
             }
             catch (Exception ex)
             {

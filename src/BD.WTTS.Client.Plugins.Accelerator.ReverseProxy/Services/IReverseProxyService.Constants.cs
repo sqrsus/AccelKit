@@ -24,12 +24,6 @@ public partial interface IReverseProxyService : IDisposable
     {
         internal static InstanceReverseProxyService Instance => Ioc.Get<InstanceReverseProxyService>();
 
-        /// <inheritdoc cref="CertificateConstants.CertificateName"/>
-        public const string CertificateName = CertificateConstants.CertificateName;
-
-        /// <inheritdoc cref="CertificateConstants.RootCertificateName"/>
-        public const string RootCertificateName = CertificateConstants.RootCertificateName;
-
         public const ExternalProxyType DefaultTwoLevelAgentProxyType = ExternalProxyType.Socks5;
 
         public static IPAddress DefaultProxyIp => IPAddress.Any;
@@ -98,11 +92,6 @@ public partial interface IReverseProxySettings
     ProxyMode ProxyMode { get; set; }
 
     /// <summary>
-    /// 启用 GOG 插件代理
-    /// </summary>
-    bool IsProxyGOG { get; set; }
-
-    /// <summary>
     /// 启用 Http 链接转发到 Https
     /// </summary>
     bool EnableHttpProxyToHttps { get; set; }
@@ -146,8 +135,6 @@ public readonly partial record struct ReverseProxySettings(
     string? ProxyIp,
     [property:MP2Key(6)]
     ProxyMode ProxyMode,
-    [property:MP2Key(7)]
-    bool IsProxyGOG,
     [property:MP2Key(9)]
     bool EnableHttpProxyToHttps,
     [property:MP2Key(12)]
@@ -196,7 +183,6 @@ public readonly partial record struct ReverseProxySettings(
         settings.ProxyPort = ProxyPort == default ? ReverseProxyServiceImpl.DefaultProxyPort : ProxyPort;
         settings.ProxyIp = GetProxyIp();
         settings.ProxyMode = ProxyMode;
-        settings.IsProxyGOG = IsProxyGOG;
         settings.EnableHttpProxyToHttps = EnableHttpProxyToHttps;
         settings.TwoLevelAgentEnable = TwoLevelAgentEnable;
         settings.TwoLevelAgentProxyType = TwoLevelAgentProxyType;
@@ -222,37 +208,9 @@ public enum StartProxyResultCode : byte
     IpcCallFailOrDefault = default,
 
     /// <summary>
-    /// 生成证书失败
-    /// </summary>
-    GenerateCertificateFail,
-
-    /// <summary>
-    /// 生成 Cer 文件路径失败
-    /// </summary>
-    GenerateCerFilePathFail,
-
-    /// <summary>
-    /// 获取证书数据失败
-    /// </summary>
-    GetCertificatePackableFail,
-
-    /// <summary>
-    /// 信任证书失败
-    /// </summary>
-    TrustRootCertificateFail,
-
-    GetX509Certificate2Fail,
-
-    /// <summary>
     /// 成功
     /// </summary>
     Ok = 121,
-
-    /// <summary>
-    /// 证书安装或生成失败，或未信任
-    /// </summary>
-    [Obsolete("use GenerateCertificateFail/TrustRootCertificateFail")]
-    SetupRootCertificateFail,
 
     /// <summary>
     /// 反序列化 <see cref="ReverseProxySettings"/> 失败
@@ -269,20 +227,8 @@ public enum StartProxyResultCode : byte
     /// </summary>
     BindPortError,
 
-    /// <summary>Windows CNG Key Isolation is disabled.</summary>
-    KeyIsolationServiceDisabled = 128,
-
-    /// <summary>Windows CNG Key Isolation is stopped.</summary>
-    KeyIsolationServiceStopped = 129,
-
-    /// <summary>Certificate generation, loading, or trust failed.</summary>
-    CertificateOperationFailed = 130,
-
     /// <summary>Socket listener access was denied or its address is already in use.</summary>
     ListenerBindFailed = 131,
-
-    /// <summary>Root certificate trust or removal was canceled by the user.</summary>
-    TrustRootCertificateCanceled = 132,
 
     /// <summary>
     /// 早期 Windows 版本且缺少 Windows 更新补丁，Icu 存在 Bug 导致，要么更新操作系统，要么更改配置使用 NLS 重启程序

@@ -16,13 +16,11 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
     public YarpReverseProxyServiceImpl(
         IPCSubProcessService ipc,
         DnsAnalysisServiceImpl dnsAnalysisServiceImpl,
-        DnsDohAnalysisService dnsDohAnalysisService,
-        ICertificateManager certificateManager) : base(dnsAnalysisServiceImpl, dnsDohAnalysisService)
+        DnsDohAnalysisService dnsDohAnalysisService) : base(dnsAnalysisServiceImpl, dnsDohAnalysisService)
     {
         this.ipc = ipc;
         platformService = GetIPCService<IPCPlatformService>(nameof(platformService));
         toast = GetIPCService<IPCToastService>(nameof(toast));
-        CertificateManager = (CertificateManagerImpl)certificateManager;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -36,75 +34,7 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
         return ipcService;
     }
 
-    public override CertificateManagerImpl CertificateManager { get; }
-
     public override bool ProxyRunning => app != null;
-
-    protected override StartProxyResultCode CheckRootCertificate()
-    {
-        StopCertificateTimer();
-
-        if (!CertificateManager.IsRootCertificateInstalled)
-        {
-            var certificateResult = CertificateManager.SetupRootCertificateWithResult();
-            if (certificateResult != StartProxyResultCode.Ok)
-                return certificateResult;
-        }
-
-        ScheduleCertificateRenewalTimer();
-        return StartProxyResultCode.Ok;
-    }
-
-    void ScheduleCertificateRenewalTimer()
-    {
-        try
-        {
-            using var cer = CertificateManager.GetPublicRootCertificate();
-            if (cer is null)
-                return;
-
-            var interval = cer.NotAfter.ToUniversalTime() - DateTime.UtcNow;
-            if (interval <= TimeSpan.Zero || interval.TotalMilliseconds > int.MaxValue)
-                return;
-
-            var timer = new System.Timers.Timer(interval)
-            {
-                AutoReset = false,
-            };
-
-            timer.Elapsed += async (_, _) =>
-            {
-                try
-                {
-                    var result = CertificateManager.SetupRootCertificateWithResult();
-                    if (result != StartProxyResultCode.Ok)
-                        return;
-
-                    await StopProxyAsync();
-                    await StartProxyImpl();
-                }
-                catch (Exception e)
-                {
-                    e.LogAndShowT(TAG, msg: "CheckRootCertificate in Timer.Elapsed Error");
-                }
-            };
-            _certificateTimer = timer;
-            timer.Start();
-        }
-        catch (Exception e)
-        {
-            e.LogAndShowT(TAG, msg: "CheckRootCertificate Error");
-        }
-    }
-
-    private System.Timers.Timer? _certificateTimer;
-
-    private void StopCertificateTimer()
-    {
-        _certificateTimer?.Stop();
-        _certificateTimer?.Dispose();
-        _certificateTimer = null;
-    }
 
     protected override Task<StartProxyResult> StartProxyImpl() => StartProxyCoreAsync();
 
@@ -233,7 +163,6 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
         catch (Exception ex)
         {
             OnException(ex);
-            StopCertificateTimer();
             var failedApp = app;
             app = null;
             if (failedApp != null)
@@ -271,7 +200,6 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
 
     public async Task StopProxyAsync()
     {
-        StopCertificateTimer();
         if (app == null) return;
         await app.StopAsync();
         if (app == null) return;
@@ -301,7 +229,6 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
 
     protected override void DisposeCore()
     {
-        StopCertificateTimer();
         (app as IDisposable)?.Dispose();
     }
 

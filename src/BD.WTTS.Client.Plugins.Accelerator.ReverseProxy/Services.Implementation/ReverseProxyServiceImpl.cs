@@ -14,8 +14,6 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
 
     public IDnsAnalysisService DnsAnalysis { get; }
 
-    public abstract CertificateManagerImpl CertificateManager { get; }
-
     /// <inheritdoc cref="IReverseProxyService.ProxyRunning"/>
     public abstract bool ProxyRunning { get; }
 
@@ -32,9 +30,6 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
 
     /// <inheritdoc cref="IReverseProxyService.ProxyMode"/>
     public ProxyMode ProxyMode { get; set; }
-
-    /// <inheritdoc cref="IReverseProxyService.IsProxyGOG"/>
-    public bool IsProxyGOG { get; set; }
 
     /// <inheritdoc cref="IReverseProxyService.EnableHttpProxyToHttps"/>
     public bool EnableHttpProxyToHttps { get; set; }
@@ -64,48 +59,6 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
     /// </summary>
     /// <returns></returns>
     protected int GetRandomUnusedPort() => SocketHelper.GetRandomUnusedPort(ProxyIp);
-
-    /// <inheritdoc cref="IReverseProxyService.WirtePemCertificateToGoGSteamPlugins"/>
-    public bool WirtePemCertificateToGoGSteamPlugins()
-    {
-        /* https://www.gog.com/galaxy
-         * GOG GALAXY 2.0 公测需要 Windows 8 或更新版本。
-         * 也同时支持 Mac OS X。
-         * OSX 也是这个路径？？？？
-         * https://snapcraft.io/gog-galaxy-wine
-         * 作废
-         */
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var gogPlugins = Path.Combine(local, "GOG.com", "Galaxy", "plugins", "installed");
-        if (Directory.Exists(gogPlugins))
-        {
-            foreach (var dir in Directory.GetDirectories(gogPlugins))
-            {
-                if (dir.Contains("steam"))
-                {
-                    using var certificate = CertificateManager.GetPublicRootCertificate();
-                    var pem = certificate!.GetPublicPemCertificateString();
-                    var certifi = Path.Combine(local, dir, "certifi", "cacert.pem");
-                    if (File.Exists(certifi))
-                    {
-                        var file = File.ReadAllText(certifi);
-                        var s = file.Substring(Constants.CERTIFICATE_TAG, Constants.CERTIFICATE_TAG, true);
-                        if (string.IsNullOrEmpty(s))
-                        {
-                            File.AppendAllText(certifi, Environment.NewLine + pem);
-                        }
-                        else if (s.Trim() != pem.Trim())
-                        {
-                            var index = file.IndexOf(Constants.CERTIFICATE_TAG);
-                            File.WriteAllText(certifi, file.Remove(index, s.Length) + pem);
-                        }
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
 
     /// <summary>
     /// 自定义异常纪录处理
@@ -144,24 +97,10 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
             }
         }
 
-        var serviceBefore = CertificateFailureDiagnostics.Capture();
-        try
-        {
-            var certificateResult = CheckRootCertificate();
-            if (certificateResult != StartProxyResultCode.Ok)
-                return certificateResult;
-        }
-        catch (Exception ex)
-        {
-            return CertificateManagerImpl.GetCertificateFailureCode(ex, serviceBefore);
-        }
-
         reverseProxySettings.SetValue(this);
 
         return await StartProxyImpl();
     }
-
-    protected virtual StartProxyResultCode CheckRootCertificate() => StartProxyResultCode.Ok;
 
     protected abstract Task<StartProxyResult> StartProxyImpl();
 

@@ -35,5 +35,4 @@ sealed class LazyReverseProxyServiceImpl : IReverseProxyService
         await impl().StopProxyAsync();
     }
 
-    public bool WirtePemCertificateToGoGSteamPlugins() => impl().WirtePemCertificateToGoGSteamPlugins();
 }

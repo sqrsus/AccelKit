@@ -46,7 +46,6 @@ partial class ProxyService
         ushort proxyPort = ProxySettings.SystemProxyPortId.Value == 0 ? ProxySettings.SystemProxyPortId.Default : ProxySettings.SystemProxyPortId.Value;
         string? proxyIp = ProxySettings.SystemProxyIp.Value;
         proxyMode = defaultProxyMode;
-        bool isProxyGOG = ProxySettings.IsProxyGOG.Value;
         bool enableHttpProxyToHttps = ProxySettings.EnableHttpProxyToHttps.Value;
         bool twoLevelAgentEnable = ProxySettings.TwoLevelAgentEnable.Value;
         ExternalProxyType twoLevelAgentProxyType = ProxySettings.TwoLevelAgentProxyType.Value;
@@ -89,7 +88,6 @@ partial class ProxyService
 #endif
         {
             proxyMode = ProxySettings.ProxyModeValue;
-            isProxyGOG = ProxySettings.IsProxyGOG.Value;
         }
 #endif
         // macOS\Linux 上目前因权限问题仅支持 0.0.0.0(IPAddress.Any)
@@ -170,12 +168,8 @@ partial class ProxyService
 #endif
         }
 
-        var certificateResult = await Task.Run(ICertificateManager.Constants.Instance.SetupRootCertificateWithResult);
-        if (certificateResult != StartProxyResultCode.Ok)
-            return new(Strings.L10nAccel_092, CertificateError: certificateResult);
-
         ReverseProxySettings reverseProxySettings = new(proxyDomains,
-            proxyPort, proxyIp, proxyMode, isProxyGOG,
+            proxyPort, proxyIp, proxyMode,
             enableHttpProxyToHttps, twoLevelAgentEnable, twoLevelAgentProxyType,
             twoLevelAgentIp, twoLevelAgentPortId, twoLevelAgentUserName, twoLevelAgentPassword, proxyDNS,
             isSupportIpv6, proxyToken);
@@ -264,8 +258,6 @@ partial class ProxyService
                 {
                     return string.Format(Strings.L10nAccel_121, ports);
                 }
-                if (CertificateFailurePresenter.IsCertificateFailure(startProxyResult.Code))
-                    return new OperateProxyServiceResult("Certificate operation failed.", CertificateError: startProxyResult.Code);
                 var errorString = startProxyResult.Code switch
                 {
                     StartProxyResultCode.Exception => startProxyResult.Exception?.ToString() ?? nameof(StartProxyResultCode.Exception),
@@ -400,7 +392,7 @@ partial class ProxyService
     /// 操作代理服务返回结果
     /// </summary>
     /// <param name="Error"></param>
-    readonly record struct OperateProxyServiceResult(string? Error, Exception? Exception = null, StartProxyResultCode? CertificateError = null)
+    readonly record struct OperateProxyServiceResult(string? Error, Exception? Exception = null)
     {
         public static implicit operator OperateProxyServiceResult(string error) => new(error);
 
@@ -418,11 +410,6 @@ partial class ProxyService
             {
                 Toast.Show(ToastIcon.Success, Strings.CommunityFix_StartProxySuccess);
                 proxyStatus = true;
-            }
-            else if (CertificateError is { } certificateError)
-            {
-                await CertificateFailurePresenter.ShowAsync(certificateError);
-                proxyStatus = false;
             }
             else if (Exception != null)
             {

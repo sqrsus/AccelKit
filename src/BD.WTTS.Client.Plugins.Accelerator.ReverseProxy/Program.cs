@@ -50,7 +50,6 @@ try
 
         // 添加反向代理服务（供主进程的 IPC 远程访问）
         ipcProvider.CreateIpcJoint(LazyReverseProxyServiceImpl.Instance);
-        ipcProvider.CreateIpcJoint(LazyCertificateManager.Instance);
     }, args);
 
 #if DEBUG
@@ -106,7 +105,6 @@ static void ConfigureServices(IServiceCollection services)
     services.AddDnsAnalysisService();
     // 添加反向代理服务（子进程实现）
     services.AddReverseProxyService();
-    services.AddSingleton<ICertificateManager, CertificateManagerImpl>();
 }
 
 sealed class RepositorySecureStorage : Repository<KeyValuePair, string>, ISecureStorage

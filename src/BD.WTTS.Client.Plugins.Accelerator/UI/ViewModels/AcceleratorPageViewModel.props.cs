@@ -13,14 +13,6 @@ public sealed partial class AcceleratorPageViewModel : TabItemViewModel
 
     public ICommand RefreshCommand { get; }
 
-    public ICommand? SetupCertificateCommand { get; }
-
-    public ICommand? DeleteCertificateCommand { get; }
-
-    public ICommand? ShowCertificateCommand { get; }
-
-    public ICommand? OpenCertificateDirCommand { get; }
-
     public ICommand? EditHostsFileCommand { get; }
 
     public ICommand? OpenHostsDirCommand { get; }
@@ -30,8 +22,6 @@ public sealed partial class AcceleratorPageViewModel : TabItemViewModel
     public ICommand? NetworkFixCommand { get; }
 
     public ICommand? ProxySettingsCommand { get; }
-
-    public ICommand? TrustCerCommand { get; }
 
     public ICommand? OpenLogFileCommand { get; }
 }

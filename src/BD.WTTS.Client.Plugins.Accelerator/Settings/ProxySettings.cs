@@ -134,43 +134,37 @@ public sealed partial class ProxySettings_ : IProxySettings, ISettings, ISetting
     #endregion
 
     /// <summary>
-    /// 启用 GOG 插件代理
-    /// </summary>
-    [MPKey(13), MP2Key(13), JsonPropertyOrder(13)]
-    public bool IsProxyGOG { get; set; } = IProxySettings.DefaultIsProxyGOG;
-
-    /// <summary>
     /// 启用 DNS over HTTPS
     /// </summary>
-    [MPKey(14), MP2Key(14), JsonPropertyOrder(14)]
+    [MPKey(13), MP2Key(13), JsonPropertyOrder(13)]
     public bool UseDoh { get; set; } = IProxySettings.DefaultUseDoh;
 
     /// <summary>
     /// 自定义 DNS over HTTPS 地址
     /// </summary>
-    [MPKey(15), MP2Key(15), JsonPropertyOrder(15)]
+    [MPKey(14), MP2Key(14), JsonPropertyOrder(14)]
     public string? CustomDohAddres2 { get; set; } = IProxySettings.DefaultCustomDohAddres2;
 
     /// <summary>
     /// 加速页面 Tab 选项卡选中下标
     /// </summary>
-    [MPKey(16), MP2Key(16), JsonPropertyOrder(16)]
+    [MPKey(15), MP2Key(15), JsonPropertyOrder(15)]
     public int AcceleratorTabsSelectedIndex { get; set; } = IProxySettings.DefaultAcceleratorTabsSelectedIndex;
 
     /// <summary>
     /// 加速后自动唤起 Watt 加速器界面
     /// </summary>
-    [MPKey(17), MP2Key(17), JsonPropertyOrder(17)]
+    [MPKey(16), MP2Key(16), JsonPropertyOrder(16)]
     public bool AutoShowWattAcceleratorWindow { get; set; } = IProxySettings.DefaultAutoShowWattAcceleratorWindow;
 
     /// <summary>
     /// 加速前进行 DNS 可用性检查
     /// </summary>
-    [MPKey(18), MP2Key(18), JsonPropertyOrder(18)]
+    [MPKey(17), MP2Key(17), JsonPropertyOrder(17)]
     public bool ProxyBeforeDNSCheck { get; set; } = IProxySettings.DefaultProxyBeforeDNSCheck;
 
     /// <summary>是否已迁移为混合解析服务器列表。</summary>
-    [MPKey(19), MP2Key(19), JsonPropertyOrder(19)]
+    [MPKey(18), MP2Key(18), JsonPropertyOrder(18)]
     public bool ResolverServersMigrated { get; set; }
 
 }
@@ -266,16 +260,6 @@ public static partial class ProxySettings
         = new(DefaultProxyMode);
 
     #endregion
-
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-
-    /// <summary>
-    /// 启用 GOG 插件代理
-    /// </summary>
-    public static SettingsStructProperty<bool, ProxySettings_> IsProxyGOG { get; }
-        = new(DefaultIsProxyGOG);
-
-#endif
 
     /// <summary>
     /// 启用 DNS over HTTPS

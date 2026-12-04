@@ -97,15 +97,6 @@ public partial interface IProxySettings
 
     #endregion
 
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-
-    /// <summary>
-    /// 启用 GOG 插件代理
-    /// </summary>
-    bool IsProxyGOG { get; set; }
-
-#endif
-
     /// <summary>
     /// 启用 DNS over HTTPS
     /// </summary>
@@ -198,11 +189,6 @@ public partial interface IProxySettings
     /// 当前代理模式的默认值
     /// </summary>
     static readonly ProxyMode DefaultProxyMode = Enums.ProxyMode.Hosts;
-
-    /// <summary>
-    /// 启用 GOG 插件代理的默认值
-    /// </summary>
-    const bool DefaultIsProxyGOG = false;
 
     /// <summary>
     /// 启用 DNS over HTTPS的默认值

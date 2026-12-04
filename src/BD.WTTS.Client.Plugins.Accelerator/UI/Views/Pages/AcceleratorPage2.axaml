@@ -276,34 +276,6 @@
 				<ItemsControl.Items>
 					<Button
 						HorizontalAlignment="Stretch"
-						Command="{Binding SetupCertificateCommand}"
-						Content="{x:Static spp:Strings.CommunityFix_SetupCertificate}" />
-					<Button
-						HorizontalAlignment="Stretch"
-						Command="{Binding DeleteCertificateCommand}"
-						Content="{x:Static spp:Strings.CommunityFix_DeleteCertificate}" />
-					<Button
-						HorizontalAlignment="Stretch"
-						Command="{Binding ShowCertificateCommand}"
-						Content="{x:Static spp:Strings.L10nAccel_049}" />
-					<Button
-						HorizontalAlignment="Stretch"
-						Command="{Binding OpenCertificateDirCommand}"
-						Content="{x:Static spp:Strings.CommunityFix_OpenCertificateDir}" />
-				</ItemsControl.Items>
-				<ItemsControl.ItemsPanel>
-					<ItemsPanelTemplate>
-						<spp:FixedWrapPanel ItemsPerLine="2" Spacing="5" />
-					</ItemsPanelTemplate>
-				</ItemsControl.ItemsPanel>
-			</ItemsControl>
-
-			<Separator Margin="0,8" Classes="Horizontal" />
-
-			<ItemsControl>
-				<ItemsControl.Items>
-					<Button
-						HorizontalAlignment="Stretch"
 						Command="{Binding EditHostsFileCommand}"
 						Content="{x:Static spp:Strings.CommunityFix_EditHostsFile}" />
 					<Button

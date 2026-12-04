@@ -37,7 +37,7 @@ public static class KestrelServerOptionsExtensions
             listen.UseFlowAnalyze();
             listen.Use(next => context => proxyMiddleware.InvokeAsync(next, context));
             listen.Use(next => context => tunnelPassThroughMiddleware.InvokeAsync(next, context));
-            listen.UseTls();
+            // TODO[阶段三] SNI 透传处理器接管此处，不再通过 UseTls() 终结 TLS。
             listen.Use(next => context => tunnelMiddleware.InvokeAsync(next, context));
         });
 
@@ -111,7 +111,6 @@ public static class KestrelServerOptionsExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ListenHttpsReverseProxy(this KestrelServerOptions options)
     {
-        var certService = options.ApplicationServices.GetRequiredService<CertService>();
         //var reverseProxyConfig = options.ApplicationServices.GetRequiredService<IReverseProxyConfig>();
 
         var domainResolver = options.ApplicationServices.GetRequiredService<IDomainResolver>();
@@ -122,7 +121,7 @@ public static class KestrelServerOptionsExtensions
         {
             listen.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
             listen.UseFlowAnalyze();
-            listen.UseTls();
+            // TODO[阶段三] SNI 透传处理器接管此处，不再通过 UseTls() 终结 TLS。
         });
 
         var logger = options.GetLogger();

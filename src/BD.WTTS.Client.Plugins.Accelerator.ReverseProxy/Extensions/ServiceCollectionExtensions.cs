@@ -109,21 +109,11 @@ public static partial class ServiceCollectionExtensions
         return services
             .AddMemoryCache()
             .AddHttpForwarder()
-            .AddSingleton<CertService>()
-            //.AddSingleton<ICaCertInstaller, CaCertInstallerOfMacOS>()
-            //.AddSingleton<ICaCertInstaller, CaCertInstallerOfWindows>()
-            //.AddSingleton<ICaCertInstaller, CaCertInstallerOfLinuxRedHat>()
-            //.AddSingleton<ICaCertInstaller, CaCertInstallerOfLinuxDebian>()
-
             // tcp
             .AddSingleton<HttpProxyMiddleware>()
             .AddSingleton<TunnelConnector>()
             .AddSingleton<TunnelPassThroughMiddleware>()
             .AddSingleton<TunnelMiddleware>()
-
-            // tls
-            //.AddSingleton<TlsInvadeMiddleware>()
-            //.AddSingleton<TlsRestoreMiddleware>()
 
             //http
             .AddSingleton<HttpProxyPacMiddleware>()
