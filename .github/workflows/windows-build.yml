@@ -298,7 +298,7 @@ jobs:
             '  - 规则集已内置（10 组 / 62 条），不再从服务端拉取',
             '  - 62 条规则中 21 条在透传模式下可用，其余在界面上灰显并给出原因'
           )
-          $lines | Out-File -Encoding utf8 'dist/app/README-运行说明.txt'
+          $lines | Out-File -Encoding utf8 'dist/app/README.txt'
 
       - name: Verify layout
         shell: pwsh
@@ -309,7 +309,8 @@ jobs:
           $required = @(
             'dist/app/AccelKit.exe',
             'dist/app/modules/Accelerator/BD.WTTS.Client.Plugins.Accelerator.dll',
-            'dist/app/modules/Accelerator/AccelKit.Accelerator.exe'
+            'dist/app/modules/Accelerator/AccelKit.Accelerator.exe',
+            'dist/app/README.txt'
           )
           if (-not $singleFile) { $required += 'dist/app/AccelKit.dll' }
 
@@ -362,7 +363,9 @@ jobs:
           try {
             if ($sevenZip) {
               Write-Host "7z: $sevenZip"
-              & $sevenZip a -tzip -mx=9 -mmt=on $zip * | Out-Null
+              # -mcu=on：强制把文件名按 UTF-8 存并置 UTF-8 标志位。不加的话 7z 在中文
+              # Windows 上按本地代码页（GBK）写入，Linux/macOS 解压会乱码。
+              & $sevenZip a -tzip -mx=9 -mmt=on -mcu=on $zip * | Out-Null
               if ($LASTEXITCODE -ne 0) { throw "7z 打包失败 exit=$LASTEXITCODE" }
             } else {
               Write-Host '7z 不在 PATH，退回 Compress-Archive'
@@ -409,7 +412,7 @@ jobs:
             "- 主程序打包形态：$(if ($env:SINGLE_FILE -ne 'false') { '单文件（含压缩）' } else { '多文件' })"
             ''
             '解压后整体放到任意目录，右键 `AccelKit.exe` → 以管理员身份运行；'
-            '`modules\Accelerator\` 必须与 exe 同级保留。详见包内 `README-运行说明.txt`。'
+            '`modules\Accelerator\` 必须与 exe 同级保留。详见包内 `README.txt`。'
           )
           $notesFile = Join-Path $PWD 'dist/release-notes.md'
           $notes | Out-File -Encoding utf8 $notesFile
