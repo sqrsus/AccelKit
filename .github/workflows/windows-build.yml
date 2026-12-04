@@ -37,6 +37,22 @@ jobs:
       - name: Show SDK info
         run: dotnet --info
 
+      # 这三个工程的目标框架来源不同（TFM_NETX_WITH_DESKTOP / TFM_NETX），
+      # 出问题时先看这里能立刻定位是 TFM 选错还是别的原因
+      - name: Diagnose target frameworks
+        shell: pwsh
+        run: |
+          $projects = @(
+            'src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj',
+            'src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj',
+            'src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj'
+          )
+          foreach ($p in $projects) {
+            $name = [System.IO.Path]::GetFileNameWithoutExtension($p)
+            $tfms = & dotnet msbuild $p -getProperty:TargetFrameworks -nologo 2>&1
+            Write-Host ("{0,-58} => {1}" -f $name, $tfms)
+          }
+
       # 主程序：自包含。Windows 专用 TFM 决定 WINDOWS 常量是否定义，
       # 进而决定 WinDivert / hosts / 平台原生实现是否参与编译。
       - name: Publish main app
@@ -62,16 +78,15 @@ jobs:
             -p:WttsDesktopTargetFrameworks=$env:TFM `
             --nologo -v m
 
-      # 子进程：自包含单文件，避免它的依赖 DLL 在主进程扫描 modules 时被重复加载
+      # 子进程工程导入的是 TFM_NETX.props，TFM 固定为 net11.0（WINDOWS 常量由 IsOSPlatform 决定），
+      # 因此不能传 -f net11.0-windows...，否则 MSBuild 直接报目标框架不存在
       - name: Publish accelerator subprocess
         shell: pwsh
         run: |
           dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
             -c Release `
-            -f $env:TFM `
             -r win-x64 `
             --self-contained true `
-            -p:WttsDesktopTargetFrameworks=$env:TFM `
             -p:WttsPublishReverseProxySingleFile=true `
             -p:PublishReadyToRun=false `
             --nologo -v m `
