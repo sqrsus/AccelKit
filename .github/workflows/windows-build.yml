@@ -3,6 +3,7 @@ name: Windows Build
 on:
   push:
     branches:
+      - main
       - feature/accelkit-accelerator-only
   workflow_dispatch:
 
