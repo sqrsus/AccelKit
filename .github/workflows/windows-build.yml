@@ -126,7 +126,8 @@ jobs:
             )
           }
           Write-Host "dotnet $($a -join ' ')"
-          & dotnet @a
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & dotnet @a 2>&1 | Tee-Object -FilePath dist/mainpub.log
           if ($LASTEXITCODE -ne 0) { throw "主程序发布失败，exit=$LASTEXITCODE" }
 
       # Release 下主程序不引用插件工程，插件需单独编译后放入 modules/Accelerator
@@ -172,17 +173,23 @@ jobs:
           Write-Output "publish exit = $LASTEXITCODE"
           exit $LASTEXITCODE
 
-      # 失败时把日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题
+      # 失败时把构建日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题
       - name: Dump failure log
-        if: steps.subpub.outcome != 'success'
+        if: failure() || steps.subpub.outcome != 'success'
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $logs = Get-ChildItem -Path dist -Filter '*.log' -File -ErrorAction SilentlyContinue
+          if (-not $logs) {
+            Set-Content -Path dist/none.log -Value 'no captured log' -Encoding utf8
+            $logs = Get-ChildItem -Path dist -Filter '*.log' -File
+          }
+          foreach ($l in $logs) { Copy-Item $l.FullName (Join-Path $PWD $l.Name) -Force }
           git config user.name "ci"
           git config user.email "ci@local"
           git checkout -B ci-logs
-          Copy-Item dist/subpub.log subpub.log -Force
-          git add -f subpub.log
-          git commit -m "ci: 子进程发布失败日志" -q
+          git add -f $($logs | ForEach-Object { $_.Name })
+          git commit -m "ci: 构建失败日志" -q
           git push -f origin ci-logs
           exit 1
 
