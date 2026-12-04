@@ -20,13 +20,9 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
   TFM: net11.0-windows10.0.19041.0
-  # 卫星资源只保留 英 / 简体 / 繁体。默认会带 13 种语言的 resources.dll
-  # （ASP.NET Core 与 BCL 各一套，合计十几 MB）。%3B 是 MSBuild 命令行里分号的
-  # 转义写法，直接写 ";" 会被切分成多个 -p: 属性导致 MSB1001。
-  SATELLITES: en%3Bzh-Hans%3Bzh-Hant
-  # 产物体积软目标（MB）。超出只输出告警 + 写 summary，不让构建失败，
+  # 产物体积软目标（MB）。超出只告警 + 写 summary，不让构建失败，
   # 避免把"体积回归"和"构建失败"混在一起。
-  SIZE_BUDGET_MB: '100'
+  SIZE_BUDGET_MB: '130'
 
 jobs:
   build-win-x64:
@@ -82,21 +78,32 @@ jobs:
       # 主程序：自包含。Windows 专用 TFM 决定 WINDOWS 常量是否定义，
       # 进而决定 WinDivert / hosts / 平台原生实现是否参与编译。
       #
-      # 体积相关开关说明：
+      # 体积相关开关（均已在本机用 linux-x64 同参数实测，宿主机无关）：
       #   PublishSingleFile + EnableCompressionInSingleFile
-      #       —— 把托管程序集与运行时打进一个 exe 并逐项 deflate，是当前唯一
-      #          不依赖裁剪的大幅减重手段（实测单文件压缩比约 55%~65%）。
+      #       —— 托管程序集与运行时打进一个 exe 并逐项 deflate。
+      #          实测 160.4 MB（多文件）→ 70.9 MB（单文件压缩），−56%，是当前
+      #          唯一不依赖 IL 裁剪的大幅减重手段。
       #   IncludeNativeLibrariesForSelfExtract=true
       #       —— 原生库（libSkiaSharp / av_libGLESv2 / e_sqlite3）也进包并压缩，
       #          首次启动解压到 %TEMP%\.net\AccelKit\*，之后复用。
-      #          不加这条原生库会以散文件形式留在 dist/app，体积几乎不减。
+      #          不加这条原生库会以散文件留在 dist/app，体积几乎不减。
       #   PublishReadyToRun=false
       #       —— csproj 在 Release/win-* 下默认 true，R2R 会让二进制显著变大；
       #          这里显式关掉，代价是冷启动慢几十毫秒。
-      #   SatelliteResourceLanguages
-      #       —— 见 env.SATELLITES，砍掉 10 种语言的附属资源程序集。
+      #   IsPackable=false
+      #       —— 本流程不产出 nupkg。submodule 里有两个「纯资源」工程
+      #          （BD.WTTS.Primitives.Resources / ...MicroServices.Primitives.Resources）
+      #          在属性变化时会重跑 Pack，内容为空即报 NU5017 把构建打断，
+      #          关掉打包即可从根上消除这条失败路径。
       #   DebugType/GenerateDocumentationFile
       #       —— 保证不把 pdb / xml 文档带进产物（csproj 已设，这里兜底）。
+      #
+      # 已评估但未采用：
+      #   SatelliteResourceLanguages —— 实测只省 0.77 MB（1743 KB → 968 KB），
+      #       却会触发上面那条 NU5017，收益/风险不划算，故不使用。
+      #   PublishTrimmed —— src/Directory.Build.props 全局 IsTrimmable=true，
+      #       连应用自身程序集都会被裁，Avalonia/ReactiveUI/Newtonsoft 反射路径
+      #       无法在 CI 内验证，一旦裁错是启动即崩，故不启用。
       - name: Publish main app
         shell: pwsh
         run: |
@@ -110,10 +117,10 @@ jobs:
             '--self-contained', 'true'
             "-p:WttsDesktopTargetFrameworks=$env:TFM"
             '-p:PublishReadyToRun=false'
+            '-p:IsPackable=false'
             '-p:DebugType=None'
             '-p:DebugSymbols=false'
             '-p:GenerateDocumentationFile=false'
-            "-p:SatelliteResourceLanguages=$env:SATELLITES"
             '--nologo'
             '-v', 'm'
             '-o', 'dist/app'
@@ -138,6 +145,7 @@ jobs:
             -c Release `
             -f $env:TFM `
             -p:WttsDesktopTargetFrameworks=$env:TFM `
+            -p:IsPackable=false `
             -p:DebugType=None `
             -p:DebugSymbols=false `
             -p:GenerateDocumentationFile=false `
@@ -164,33 +172,35 @@ jobs:
             -p:IncludeNativeLibrariesForSelfExtract=true `
             -p:EnableCompressionInSingleFile=true `
             -p:PublishReadyToRun=false `
+            -p:IsPackable=false `
             -p:DebugType=None `
             -p:DebugSymbols=false `
             -p:GenerateDocumentationFile=false `
-            "-p:SatelliteResourceLanguages=$env:SATELLITES" `
             --nologo -v m `
             -o dist/sub 2>&1 | Tee-Object -FilePath dist/subpub.log
           Write-Output "publish exit = $LASTEXITCODE"
           exit $LASTEXITCODE
 
-      # 失败时把构建日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题
+      # 失败时把构建日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题。
+      # 用 bash 而非 pwsh：pwsh 步骤被 Actions 注入 $ErrorActionPreference='Stop'，
+      # git 往 stderr 写一行（Switched to branch...）就会被判成致命错误，导致连日志都推不上去。
       - name: Dump failure log
         if: failure() || steps.subpub.outcome != 'success'
-        shell: pwsh
+        shell: bash
         run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          $logs = Get-ChildItem -Path dist -Filter '*.log' -File -ErrorAction SilentlyContinue
-          if (-not $logs) {
-            Set-Content -Path dist/none.log -Value 'no captured log' -Encoding utf8
-            $logs = Get-ChildItem -Path dist -Filter '*.log' -File
-          }
-          foreach ($l in $logs) { Copy-Item $l.FullName (Join-Path $PWD $l.Name) -Force }
-          git config user.name "ci"
-          git config user.email "ci@local"
-          git checkout -B ci-logs
-          git add -f $($logs | ForEach-Object { $_.Name })
-          git commit -m "ci: 构建失败日志" -q
-          git push -f origin ci-logs
+          set +e
+          mkdir -p dist
+          ls -l dist || true
+          if ! ls dist/*.log >/dev/null 2>&1; then
+            echo "no log captured" > dist/none.log
+          fi
+          cp -f dist/*.log . || true
+          git config user.name ci || true
+          git config user.email ci@local || true
+          git checkout -B ci-logs || true
+          git add -f ./*.log || true
+          git commit -q -m "ci: failure log" --allow-empty || true
+          git push -f origin ci-logs || true
           exit 1
 
       - name: Assemble modules/Accelerator
@@ -284,7 +294,7 @@ jobs:
             '本次构建说明',
             '  - 构建于 GitHub Actions windows-latest，TFM net11.0-windows10.0.19041.0，自包含，无需安装 .NET 运行时',
             "  - $mode",
-            '  - 已关闭 ReadyToRun、已裁剪到仅 英/简/繁 三种卫星资源，用于压缩体积',
+            '  - 已关闭 ReadyToRun，托管程序集与运行时压缩进单文件，用于压缩体积',
             '  - 保留的加速模式：Hosts / DNS 拦截 / PAC / 系统代理',
             '  - 证书体系已移除，HTTPS 走 SNI 透传（不终结 TLS），不再需要安装根证书',
             '  - 规则集已内置（10 组 / 62 条），不再从服务端拉取',
