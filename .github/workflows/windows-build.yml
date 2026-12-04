@@ -1,0 +1,153 @@
+name: Windows Build
+
+on:
+  push:
+    branches:
+      - feature/accelkit-accelerator-only
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: '1'
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+  TFM: net11.0-windows10.0.19041.0
+
+jobs:
+  build-win-x64:
+    name: Build win-x64
+    runs-on: windows-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.100
+
+      - name: Show SDK info
+        run: dotnet --info
+
+      # 主程序：自包含。Windows 专用 TFM 决定 WINDOWS 常量是否定义，
+      # 进而决定 WinDivert / hosts / 平台原生实现是否参与编译。
+      - name: Publish main app
+        shell: pwsh
+        run: |
+          dotnet publish src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj `
+            -c Release `
+            -f $env:TFM `
+            -r win-x64 `
+            --self-contained true `
+            -p:WttsDesktopTargetFrameworks=$env:TFM `
+            -p:PublishReadyToRun=false `
+            --nologo -v m `
+            -o dist/app
+
+      # Release 下主程序不引用插件工程，插件需单独编译后放入 modules/Accelerator
+      - name: Build accelerator plugin
+        shell: pwsh
+        run: |
+          dotnet build src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj `
+            -c Release `
+            -f $env:TFM `
+            -p:WttsDesktopTargetFrameworks=$env:TFM `
+            --nologo -v m
+
+      # 子进程：自包含单文件，避免它的依赖 DLL 在主进程扫描 modules 时被重复加载
+      - name: Publish accelerator subprocess
+        shell: pwsh
+        run: |
+          dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
+            -c Release `
+            -f $env:TFM `
+            -r win-x64 `
+            --self-contained true `
+            -p:WttsDesktopTargetFrameworks=$env:TFM `
+            -p:WttsPublishReverseProxySingleFile=true `
+            -p:PublishReadyToRun=false `
+            --nologo -v m `
+            -o dist/sub
+
+      - name: Assemble modules/Accelerator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $mod = Join-Path $PWD 'dist/app/modules/Accelerator'
+          New-Item -ItemType Directory -Force -Path $mod | Out-Null
+
+          $dll = Get-ChildItem -Path 'src/BD.WTTS.Client.Plugins.Accelerator/bin/Release' -Recurse -Filter 'BD.WTTS.Client.Plugins.Accelerator.dll' |
+            Where-Object { $_.FullName -match 'net11\.0-windows' -and $_.FullName -notmatch '\\ref\\' } |
+            Select-Object -First 1
+          if (-not $dll) { throw '未找到插件 DLL：BD.WTTS.Client.Plugins.Accelerator.dll' }
+          Copy-Item $dll.FullName $mod -Force
+          Write-Host "plugin  <- $($dll.FullName)"
+
+          $exe = Join-Path $PWD 'dist/sub/AccelKit.Accelerator.exe'
+          if (-not (Test-Path $exe)) { throw '未找到子进程：AccelKit.Accelerator.exe' }
+          Copy-Item $exe $mod -Force
+          Write-Host "subproc <- $exe"
+
+          Get-ChildItem -Recurse 'dist/app' | ForEach-Object { $_.FullName.Replace($PWD.Path + '\', '') } |
+            Sort-Object | Out-File -Encoding utf8 'dist/layout.txt'
+
+      - name: Write run guide
+        shell: pwsh
+        run: |
+          $lines = @(
+            'AccelKit — Windows x64 测试包',
+            '',
+            '运行方式',
+            '  1. 整个文件夹解压到任意目录（不要单独拷 AccelKit.exe，modules 子目录必须同级保留）',
+            '  2. 右键 AccelKit.exe → 以管理员身份运行（hosts 写入、WinDivert 抓包、监听 443 都需要管理员）',
+            '  3. 首次启动会在 %LOCALAPPDATA% 下生成配置与日志',
+            '',
+            '目录结构',
+            '  AccelKit.exe                                   主程序',
+            '  modules\Accelerator\BD.WTTS.Client.Plugins.Accelerator.dll   加速插件',
+            '  modules\Accelerator\AccelKit.Accelerator.exe   加速子进程（自包含单文件）',
+            '',
+            '本次构建说明',
+            '  - 构建于 GitHub Actions windows-latest，TFM net11.0-windows10.0.19041.0，自包含，无需安装 .NET 运行时',
+            '  - 保留的加速模式：Hosts / DNS 拦截 / PAC / 系统代理',
+            '  - 证书体系已移除，HTTPS 走 SNI 透传（不终结 TLS），不再需要安装根证书',
+            '  - 规则集已内置（10 组 / 62 条），不再从服务端拉取',
+            '  - 62 条规则中 21 条在透传模式下可用，其余在界面上灰显并给出原因'
+          )
+          $lines | Out-File -Encoding utf8 'dist/app/README-运行说明.txt'
+
+      - name: Verify layout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @(
+            'dist/app/AccelKit.exe',
+            'dist/app/AccelKit.dll',
+            'dist/app/modules/Accelerator/BD.WTTS.Client.Plugins.Accelerator.dll',
+            'dist/app/modules/Accelerator/AccelKit.Accelerator.exe'
+          )
+          $missing = $required | Where-Object { -not (Test-Path $_) }
+          if ($missing) { throw "缺少文件: $($missing -join ', ')" }
+
+          $main = (Get-Item 'dist/app/AccelKit.exe').Length / 1MB
+          $sub = (Get-Item 'dist/app/modules/Accelerator/AccelKit.Accelerator.exe').Length / 1MB
+          $total = (Get-ChildItem -Recurse 'dist/app' | Measure-Object Length -Sum).Sum / 1MB
+          Write-Host ("AccelKit.exe    : {0:N1} MB" -f $main)
+          Write-Host ("Accelerator.exe : {0:N1} MB" -f $sub)
+          Write-Host ("总计            : {0:N1} MB" -f $total)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AccelKit-win-x64
+          path: dist/app
+          retention-days: 14
+          if-no-files-found: error
