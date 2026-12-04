@@ -53,20 +53,6 @@
                     <TextBlock VerticalAlignment="Center" Text="{x:Static spp:Strings.CommunityFix}" />
                 </WrapPanel>
             </TabStripItem>
-            <TabStripItem Name="ScriptTab">
-                <WrapPanel>
-                    <Border
-                        Margin="-5,0,3,0"
-                        VerticalAlignment="Center"
-                        CornerRadius="2">
-                        <ui:FAImageIcon
-                            Width="24"
-                            Height="24"
-                            Source="avares://BD.WTTS.Client.Plugins.Accelerator/UI/Assets/script.ico" />
-                    </Border>
-                    <TextBlock VerticalAlignment="Center" Text="{x:Static spp:Strings.ScriptConfig}" />
-                </WrapPanel>
-            </TabStripItem>
         </TabStrip>
         <ui:FAFrame Name="InnerNavFrame" IsNavigationStackEnabled="False" />
     </Panel>

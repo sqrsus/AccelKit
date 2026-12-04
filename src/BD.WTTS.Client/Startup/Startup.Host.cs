@@ -36,8 +36,7 @@ partial class Startup // 配置 Host
         HasUI = level.Value.HasFlag(AppServicesLevel.UI);
         HasServerApiClient = level.Value.HasFlag(AppServicesLevel.ServerApiClient);
         HasRepositories = HasServerApiClient || level.Value.HasFlag(AppServicesLevel.Repositories);
-        HasSteam = level.Value.HasFlag(AppServicesLevel.Steam);
-        HasHttpClientFactory = HasSteam || level.Value.HasFlag(AppServicesLevel.HttpClientFactory);
+        HasHttpClientFactory = level.Value.HasFlag(AppServicesLevel.HttpClientFactory);
         HasHttpProxy = level.Value.HasFlag(AppServicesLevel.HttpProxy);
         HasHosts = level.Value.HasFlag(AppServicesLevel.Hosts);
         HasIPCRoot = level.Value.HasFlag(AppServicesLevel.IPCRoot);
@@ -191,11 +190,6 @@ partial class Startup // 配置 Host
         }
 
         #region 初始化【配置/设置】 Settings/Configuration
-
-        if (ISettings<SteamSettings_>.Load(directoryExists, out var @delegate2))
-            InvalidConfigurationFileNames.Add(SteamSettings_.Name);
-        else
-            @delegate += @delegate2;
 
         if (TryGetPlugins(out var plugins_cfg))
         {

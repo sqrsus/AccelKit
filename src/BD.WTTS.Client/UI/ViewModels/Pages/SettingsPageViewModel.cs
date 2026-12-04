@@ -68,25 +68,6 @@ public sealed partial class SettingsPageViewModel : TabItemViewModel
     };
 
 #if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-    public async void SelectSteamProgramLocation()
-    {
-        AvaloniaFilePickerFileTypeFilter fileTypes = new AvaloniaFilePickerFileTypeFilter.Item[] {
-            new("Steam") {
-                Patterns = OperatingSystem.IsWindows() ? new[] { "steam.exe" } : new[] { "*" },
-                //MimeTypes =
-                //AppleUniformTypeIdentifiers =
-                },
-        };
-        await FilePicker2.PickAsync((path) =>
-        {
-            if (!string.IsNullOrEmpty(path) && !string.Equals(path, SteamSettings.SteamProgramPath.Value, StringComparison.Ordinal))
-            {
-                SteamSettings.SteamProgramPath.Value = path;
-                Toast.Show(ToastIcon.Info, AppResources.Settings_Steam_PathNativeRestart);
-            }
-        }, fileTypes);
-    }
-
     public void SetBackgroundImagePath(string? imagePath)
     {
         if (string.IsNullOrWhiteSpace(imagePath))
@@ -109,18 +90,6 @@ public sealed partial class SettingsPageViewModel : TabItemViewModel
         Toast.Show(ToastIcon.Error, AppResources.Settings_UI_CustomBackgroundImage_Error);
     }
 
-    public async void EditSteamParameter()
-    {
-        var vm = new TextBoxWindowViewModel
-        {
-            InputType = TextBoxWindowViewModel.TextBoxInputType.TextBox,
-            Value = SteamSettings.SteamStratParameter.Value,
-        };
-        if (await IWindowManager.Instance.ShowTaskDialogAsync(vm, AppResources.Edit + " " + AppResources.Settings_Steam_SteamStratParameter, subHeader: Strings.L10nCore_SteamLaunchParametersHint, isDialog: false, isCancelButton: true))
-        {
-            SteamSettings.SteamStratParameter.Value = vm.Value;
-        }
-    }
 #endif
 
     internal sealed class DirectorySizeMeasurement(TimeSpan maxAge)

@@ -1,6 +1,3 @@
-#if WINDOWS
-using BD.SteamClient.Services;
-#endif
 
 // ReSharper disable once CheckNamespace
 namespace BD.WTTS;
@@ -40,9 +37,6 @@ sealed partial class Program : Startup
         //#endif
         services.AddJumpListService();
 #endif
-#if WINDOWS || MACOS || LINUX
-        services.AddAccountShortcutService();
-#endif
 
         // 添加日志实现
         services.AddGeneralLogging();
@@ -62,10 +56,6 @@ sealed partial class Program : Startup
         services.AddRepositoryPreferences();
 #endif
 
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        // Steam plugins register the remaining account services after app startup configuration.
-        services.TryAddSteamSessionService();
-#endif
 
         // 添加主线程助手(MainThreadDesktop)
         services.AddMainThreadPlatformService();
@@ -225,33 +215,6 @@ sealed partial class Program : Startup
             WatchTrace.Record("ConfigureDemandServices.Hosts");
 #endif
         }
-        if (HasSteam)
-        {
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-            // Steam 相关助手、工具类服务
-            services.AddSteamService2();
-
-            // Steamworks LocalApi Service
-#if WINDOWS
-            if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64)
-                services.TryAddSingleton<ISteamworksLocalApiService>(static _ => new UnsupportedSteamworksLocalApiService());
-#endif
-            services.TryAddSteamworksLocalApiService();
-#endif
-
-            // SteamDb WebApi Service
-            services.AddSteamDbWebApiService();
-
-            // Steamworks WebApi Service
-            services.AddSteamworksWebApiService();
-
-            // SteamGridDB WebApi Service
-            services.AddSteamGridDBWebApiService();
-
-#if STARTUP_WATCH_TRACE || DEBUG
-            WatchTrace.Record("ConfigureDemandServices.Steam");
-#endif
-        }
         if (IsMainProcess)
         {
             // 应用程序更新服务
@@ -267,10 +230,6 @@ sealed partial class Program : Startup
 #endif
     }
 
-#if WINDOWS
-    // The Steam client supplies an x64 DLL. Use the interface's default implementations in a native Arm64 process.
-    sealed class UnsupportedSteamworksLocalApiService : ISteamworksLocalApiService { }
-#endif
 
     sealed class Essentials_AppVerS : IApplicationVersionService
     {

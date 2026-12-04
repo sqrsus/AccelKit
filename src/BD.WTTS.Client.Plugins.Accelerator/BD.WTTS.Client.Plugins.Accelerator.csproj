@@ -11,13 +11,11 @@
 	<ItemGroup>
 		<None Remove="UI\Assets\accelerator.ico" />
 		<None Remove="UI\Assets\defaultBackground.png" />
-		<None Remove="UI\Assets\script.ico" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<AvaloniaResource Include="UI\Assets\accelerator.ico" />
 		<AvaloniaResource Include="UI\Assets\defaultBackground.png" />
-		<AvaloniaResource Include="UI\Assets\script.ico" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -146,21 +144,7 @@
 		<EmbeddedResource Remove="Properties\WinDivertResource.resx" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<Compile Include="$(MSBuildProjectDirectory)\..\XunYouSDK\**\*.cs">
-			<LinkBase>XunYouSDK</LinkBase>
-		</Compile>
-	</ItemGroup>
 
-	<ItemGroup Condition=" Exists('$(MSBuildProjectDirectory)\..\..\..\XunYouSDK\src\Sample.ConsoleApp\XunYouSDK\XunYouSDK.AppId.cs') ">
-		<Compile Remove="$(MSBuildProjectDirectory)\..\XunYouSDK\XunYouSDK.AppId.cs" />
-		<Compile Include="$(MSBuildProjectDirectory)\..\..\..\XunYouSDK\src\Sample.ConsoleApp\XunYouSDK\XunYouSDK.AppId.cs">
-			<LinkBase>XunYouSDK</LinkBase>
-		</Compile>
-		<!--<None Condition=" $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' AND Exists('$(MSBuildProjectDirectory)\..\..\..\XunYouSDK\src\Sample.ConsoleApp\xunyoucall.dll') " Include="$(MSBuildProjectDirectory)\..\..\..\XunYouSDK\src\Sample.ConsoleApp\xunyoucall.dll">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>-->
-	</ItemGroup>
 
 	<Import Project="..\TFM_NETX_WITH_DESKTOP.props" />
 

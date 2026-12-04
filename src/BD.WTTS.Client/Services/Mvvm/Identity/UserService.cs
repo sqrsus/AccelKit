@@ -12,7 +12,6 @@ public sealed partial class UserService : ReactiveObject
 
     readonly IUserManager userManager = IUserManager.Instance;
     readonly IMicroServiceClient csc = IMicroServiceClient.Instance;
-    readonly ISteamworksWebApiService steamworksWebApiService = ISteamworksWebApiService.Instance;
     readonly IWindowManager windowManager = IWindowManager.Instance;
 
     [Reactive]
@@ -22,9 +21,6 @@ public sealed partial class UserService : ReactiveObject
     /// 指示当前用户是否已通过身份验证（已登录）
     /// </summary>
     public bool IsAuthenticated => User != null;
-
-    [Reactive]
-    public partial SteamUser? CurrentSteamUser { get; set; }
 
     [Reactive]
     public partial object? AvatarPath { get; set; }
@@ -144,7 +140,6 @@ public sealed partial class UserService : ReactiveObject
         userManager.OnSignOut += () =>
         {
             User = null;
-            CurrentSteamUser = null;
             AvatarPath = null;
         };
         OpenAuthWattGameCommand = ReactiveCommand.CreateFromTask<string>(async url => await OpenAuthUrl(url, FastLoginWebChannel.WattGame));
@@ -248,15 +243,14 @@ public sealed partial class UserService : ReactiveObject
         {
             if (User.AvatarUrl.Any_Nullable())
             {
-                var settingPriority = ExternalLoginChannel.Steam; // 设置中优先选取头像渠道配置项
-                var order = new[] { settingPriority }.Concat(new[]
+                // Steam 头像渠道已随 Steam 客户端功能一并移除，仅使用已绑定的外链头像
+                foreach (var item in new[]
                 {
                     ExternalLoginChannel.Steam,
                     ExternalLoginChannel.QQ,
                     ExternalLoginChannel.Apple,
                     ExternalLoginChannel.Microsoft,
-                }.Where(x => x != settingPriority));
-                foreach (var item in order)
+                })
                 {
                     if (User.AvatarUrl!.TryGetValue(item, out var value))
                     {
@@ -267,43 +261,6 @@ public sealed partial class UserService : ReactiveObject
                         }
                         return;
                     }
-                    else if (item == ExternalLoginChannel.Steam
-                        && await RefreshSteamUserAvatarAsync())
-                    {
-                        return;
-                    }
-                }
-            }
-            else if (await RefreshSteamUserAvatarAsync())
-            {
-                return;
-            }
-
-            async Task<bool> RefreshSteamUserAvatarAsync()
-            {
-                if (User != null && User.SteamAccountId.HasValue)
-                {
-                    CurrentSteamUser = await steamworksWebApiService.GetUserInfo(User.SteamAccountId.Value);
-
-                    var avatarUri = CurrentSteamUser?.AvatarFull;
-                    if (avatarUri != null)
-                    {
-                        var avatarStream = await ImageSource.GetAsync(avatarUri, isCircle: false, cache: true);
-                        if (avatarStream != null)
-                            AvatarPath = avatarStream;
-
-                        //if (avatarStream?.Stream != null)
-                        //{
-                        //    var avatarPath = avatarStream.Clone();
-                        //    avatarPath.Circle = true;
-                        //    AvatarPath = avatarPath;
-                        //}
-                    }
-                    return true;
-                }
-                else
-                {
-                    return false;
                 }
             }
         }

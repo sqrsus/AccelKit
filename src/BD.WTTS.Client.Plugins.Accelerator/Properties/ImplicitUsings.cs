@@ -5,6 +5,3 @@
 #pragma warning disable SA1209 // Using alias directives should be placed after other using directives
 #pragma warning disable SA1211 // Using alias directives should be ordered alphabetically by alias name
 
-global using Mobius;
-global using Mobius.Enums;
-global using Mobius.Models;

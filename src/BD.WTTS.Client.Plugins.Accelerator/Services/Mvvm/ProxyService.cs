@@ -1,6 +1,5 @@
 // ReSharper disable once CheckNamespace
 using BD.WTTS.Helpers;
-using Google.Protobuf.WellKnownTypes;
 using Org.BouncyCastle.Bcpg.OpenPgp;
 using System.Linq;
 using dotnetCampus.Ipc.Exceptions;
@@ -17,14 +16,12 @@ public sealed partial class ProxyService
     public static ProxyService Current => mCurrent.Value;
 
     readonly IReverseProxyService reverseProxyService = IReverseProxyService.Constants.Instance;
-    readonly IScriptManager scriptManager = IScriptManager.Instance;
     readonly IHostsFileService hostsFileService = IHostsFileService.Constants.Instance;
     readonly IPlatformService platformService = IPlatformService.Instance;
 
     ProxyService()
     {
         ProxyDomains = new SourceCache<AccelerateProjectGroupDTO, string>(s => s.Name);
-        ProxyScripts = new SourceList<ScriptDTO>();
 
         ProxyDomains
             .Connect()
@@ -53,12 +50,9 @@ public sealed partial class ProxyService
         //            ProxyStatus = proxyStatusRight;
 
         //            //UpdateProxyTrayMenuItems();
-        //            //if (Steamworks.SteamClient.IsValid)
         //            //{
         //            //    if (ProxyStatus)
-        //            //        Steamworks.SteamFriends.SetRichPresence("steam_display", "#Status_Accelerator");
         //            //    else
-        //            //        Steamworks.SteamFriends.ClearRichPresence();
         //            //}
         //        }
         //    });
@@ -76,7 +70,6 @@ public sealed partial class ProxyService
                 ProxySettings.SupportProxyServicesStatus.Value = GetAccelerateEnableAllIds(EnableProxyDomains).ToImmutableHashSet();
             });
 
-        ObserveScriptConfiguration();
     }
 
     public SourceCache<AccelerateProjectGroupDTO, string> ProxyDomains { get; }
@@ -97,8 +90,6 @@ public sealed partial class ProxyService
         get => _SelectGroup;
         set => this.RaiseAndSetIfChanged(ref _SelectGroup, value);
     }
-
-    public SourceList<ScriptDTO> ProxyScripts { get; }
 
     public async Task StartOrStopProxyService(bool startOrStop)
     {
@@ -128,7 +119,6 @@ public sealed partial class ProxyService
                     startOrStop = proxyStatusRight;
 
                 ProxyStatus = startOrStop;
-                IsAnyProxyScripts = ProxyStatus && activeProxyScripts is not null;
             }
             finally
             {
@@ -195,17 +185,6 @@ public sealed partial class ProxyService
         }
     }
 
-    public IEnumerable<ScriptDTO>? GetEnableProxyScripts()
-    {
-        //if (!IsEnableScript)
-        //return null;
-        if (!ProxyScripts.Items.Any_Nullable())
-            return null;
-        return ProxyScripts.Items!.Where(w => !w.Disable).OrderBy(x => x.Order);
-    }
-
-    public Task<IEnumerable<ScriptDTO>?> EnableProxyScripts => Task.FromResult<IEnumerable<ScriptDTO>?>(activeProxyScripts);
-
     TrayAccelerationSession? traySession;
     int readingTrayTraffic;
 
@@ -214,31 +193,6 @@ public sealed partial class ProxyService
 
     [Reactive]
     public partial TimeSpan AccelerateTime { get; set; }
-
-    public bool IsEnableScript
-    {
-        get => ProxySettings.IsEnableScript.Value;
-        set => ProxySettings.IsEnableScript.Value = value;
-    }
-
-    public bool IsOnlyWorkSteamBrowser
-    {
-        get
-        {
-            if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()) return false;
-            return ProxySettings.IsOnlyWorkSteamBrowser.Value;
-        }
-
-        set
-        {
-            if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()) return;
-            if (ProxySettings.IsOnlyWorkSteamBrowser.Value != value)
-            {
-                ProxySettings.IsOnlyWorkSteamBrowser.Value = value;
-                this.RaisePropertyChanged();
-            }
-        }
-    }
 
     #region HOSTS_PROXY_RUNNING_STATUS
 
@@ -272,16 +226,6 @@ public sealed partial class ProxyService
 
     [Reactive]
     public partial bool ProxyStatus { get; set; }
-
-    [Reactive]
-    public partial bool IsAnyProxyScripts { get; set; }
-
-    private bool CheckProxyScriptsEnable()
-    {
-        if (!ProxyScripts.Items.Any_Nullable())
-            return false;
-        return ProxyScripts.Items!.Any(w => !w.Disable);
-    }
 
     #endregion 代理状态启动退出
 
@@ -322,19 +266,6 @@ public sealed partial class ProxyService
             Toast.LogAndShowT(ex, nameof(ProxyService),
                 msg: "Accelerate init fail.");
             return; // 加速项目初始化失败时，中止初始化
-        }
-
-        try
-        {
-            await InitializeScriptAsync();
-        }
-        catch (Exception ex)
-        {
-            InitializationException = ex;
-            this.RaisePropertyChanged(nameof(InitializationException));
-            Toast.LogAndShowT(ex, nameof(ProxyService),
-                msg: "Script init fail.");
-            return; // 脚本数据初始化失败时，中止初始化
         }
 
         try
@@ -649,7 +580,6 @@ public sealed partial class ProxyService
 
     public async ValueTask ExitAsync()
     {
-        scriptSubscriptions.Dispose();
         if (ProxyStatus)
         {
             await StopProxyServiceAsync(isExit: true);

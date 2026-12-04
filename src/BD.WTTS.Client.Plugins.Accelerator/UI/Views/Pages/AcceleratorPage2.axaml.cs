@@ -52,18 +52,6 @@ public partial class AcceleratorPage2 : PageBase<AcceleratorPageViewModel>
                     {
                         AcceleratorTabs.SelectedIndex = x ? 1 : 0;
                     }));
-
-            if (XunYouSDK.IsSupported)
-            {
-                disposables.Add(
-                    GameAcceleratorService.Current.ObserveValue(nameof(GameAcceleratorService.CurrentAcceleratorGame), static x => x.CurrentAcceleratorGame).Skip(1)
-                        .Subscribe(_ => GameAccTabView.ScrollToTop()));
-            }
-            else
-            {
-                GameAccTab.IsVisible = false;
-                AcceleratorTabs.SelectedIndex = 0;
-            }
         });
     }
 
@@ -81,10 +69,5 @@ public partial class AcceleratorPage2 : PageBase<AcceleratorPageViewModel>
         base.OnLoaded(e);
         if (AcceleratorTabs.SelectedIndex == default && ProxyService.Current.ProxyStatus)
             AcceleratorTabs.SelectedIndex = 1;
-    }
-
-    async void OpenGameLibraryButton_Click(object? sender, RoutedEventArgs e)
-    {
-        await GameAccTabView.OpenGameLibraryAsync();
     }
 }

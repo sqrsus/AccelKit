@@ -32,7 +32,6 @@ partial class ProxyService
 
     async Task<OperateProxyServiceResult> StartProxyServiceCoreAsync()
     {
-        ProxySettings.MigrateScriptScope();
         IReadOnlyCollection<AccelerateProjectDTO>? proxyDomains = EnableProxyDomains;
 
         if (!proxyDomains.Any_Nullable())
@@ -42,7 +41,6 @@ partial class ProxyService
 
         TracepointHelper.TrackEvent("StartProxy", new Dictionary<string, string> {
             { "ProxyType", ProxySettings.ProxyMode.Value.ToString() },
-            { "ProxyScriptStatus", ProxySettings.IsEnableScript.Value.ToString() },
         });
 
         ushort proxyPort = ProxySettings.SystemProxyPortId.Value == 0 ? ProxySettings.SystemProxyPortId.Default : ProxySettings.SystemProxyPortId.Value;
@@ -50,12 +48,6 @@ partial class ProxyService
         proxyMode = defaultProxyMode;
         bool isProxyGOG = ProxySettings.IsProxyGOG.Value;
         bool enableHttpProxyToHttps = ProxySettings.EnableHttpProxyToHttps.Value;
-        bool socks5ProxyEnable = ProxySettings.Socks5ProxyEnable.Value ||
-            (OperatingSystem.IsAndroid() && // Android VPN 模式使用 tun2socks
-                ProxySettings.ProxyModeValue == ProxyMode.VPN);
-        ushort socks5ProxyPortId = ProxySettings.Socks5ProxyPortId.Value;
-        if (!ModelValidatorProvider.IsPortId(socks5ProxyPortId))
-            socks5ProxyPortId = IProxySettings.DefaultSocks5ProxyPortId;
         bool twoLevelAgentEnable = ProxySettings.TwoLevelAgentEnable.Value;
         ExternalProxyType twoLevelAgentProxyType = ProxySettings.TwoLevelAgentProxyType.Value;
         if (!twoLevelAgentProxyType.IsDefined())
@@ -182,46 +174,12 @@ partial class ProxyService
         if (certificateResult != StartProxyResultCode.Ok)
             return new(Strings.L10nAccel_092, CertificateError: certificateResult);
 
-        ScriptDTO[]? configuredScripts;
-        StartProxyResult startProxyResult;
-        bool isEnableScript;
-        bool onlyEnableProxyScript;
-        long scriptRevision;
-
-        await scriptOperation.WaitAsync();
-        try
-        {
-            ScriptInjectScopeMode scopeMode;
-            ScriptUserAgentPreset presets;
-            string? customRules;
-            lock (SettingsPropertyBase.GetSynchronizationRoot<ProxySettings_>())
-            {
-                scriptRevision = Interlocked.Read(ref scriptConfigurationRevision);
-                isEnableScript = ProxySettings.IsEnableScript.Value;
-                onlyEnableProxyScript = ProxySettings.OnlyEnableProxyScript.Value;
-                scopeMode = ProxySettings.ScriptInjectScopeMode.Value;
-                presets = ProxySettings.ScriptUserAgentPresets.Value;
-                customRules = ProxySettings.ScriptCustomUserAgents.Value;
-            }
-
-            configuredScripts = isEnableScript ? GetEnableProxyScripts()?.ToArray() ?? [] : null;
-            await scriptManager.LoadingScriptContentAsync(configuredScripts);
-            IReadOnlyCollection<ScriptIPCDTO>? scripts = configuredScripts?.Select(script => new ScriptIPCDTO(script.LocalId, script.CachePath,
-                script.MatchDomainNamesArray, script.ExcludeDomainNames, script.Order)).ToImmutableArray();
-            var legacySteamScope = scopeMode == ScriptInjectScopeMode.SelectedUserAgents
-                && presets == ScriptUserAgentPreset.SteamBrowser
-                && ScriptUserAgentMatcher.ParseCustomRules(customRules).Count == 0;
-            ReverseProxySettings reverseProxySettings = new(proxyDomains, scripts,
-                isEnableScript, legacySteamScope, proxyPort, proxyIp, proxyMode, isProxyGOG, onlyEnableProxyScript,
-                enableHttpProxyToHttps, socks5ProxyEnable, socks5ProxyPortId, twoLevelAgentEnable, twoLevelAgentProxyType,
-                twoLevelAgentIp, twoLevelAgentPortId, twoLevelAgentUserName, twoLevelAgentPassword, proxyDNS,
-                isSupportIpv6, proxyToken, scopeMode, presets, customRules);
-            startProxyResult = await reverseProxyService.StartProxyAsync(Serializable.SMP2(reverseProxySettings));
-        }
-        finally
-        {
-            scriptOperation.Release();
-        }
+        ReverseProxySettings reverseProxySettings = new(proxyDomains,
+            proxyPort, proxyIp, proxyMode, isProxyGOG,
+            enableHttpProxyToHttps, twoLevelAgentEnable, twoLevelAgentProxyType,
+            twoLevelAgentIp, twoLevelAgentPortId, twoLevelAgentUserName, twoLevelAgentPassword, proxyDNS,
+            isSupportIpv6, proxyToken);
+        var startProxyResult = await reverseProxyService.StartProxyAsync(Serializable.SMP2(reverseProxySettings));
         if (startProxyResult)
         {
             switch (proxyMode)
@@ -264,10 +222,6 @@ partial class ProxyService
                                 return new KeyValuePair<string, string>(host, localhost);
                             });
                         }).ToDictionaryIgnoreRepeat(x => x.Key, y => y.Value);
-                        if (isEnableScript)
-                        {
-                            hosts.TryAdd(IReverseProxyService.Constants.LocalDomain, localhost);
-                        }
                         var updateHostsResult = await hostsFileService.UpdateHosts(hosts);
                         if (updateHostsResult.ResultType != OperationResultType.Success)
                         {
@@ -283,12 +237,10 @@ partial class ProxyService
                     break;
             }
             traySession = new(Stopwatch.GetTimestamp(),
-                onlyEnableProxyScript || proxyDomains == null ? [] : proxyDomains.OrderBy(static project => project.Order)
+                proxyDomains == null ? [] : proxyDomains.OrderBy(static project => project.Order)
                     .Select(static project => project.Name).ToArray(),
                 ReadTrayTraffic);
             StartTimer();
-            activeProxyScripts = configuredScripts;
-            activeScriptConfigurationRevision = scriptRevision;
             return default;
         }
         else

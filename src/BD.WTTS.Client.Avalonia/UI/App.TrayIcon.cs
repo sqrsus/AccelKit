@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
-using BD.SteamClient.Services;
 using BD.WTTS.Client.Resources;
 
 namespace BD.WTTS.UI;
@@ -112,7 +111,7 @@ partial class App
         if (windowsTrayIcon is { } icon)
             restoreShellFocus = icon.RestoreShellFocus;
 #endif
-        var model = new TrayPanelViewModel(CreateSteamTrayAction(), ObserveSteamRunning());
+        var model = new TrayPanelViewModel();
         var panel = new TrayPanelWindow(model, anchor, restoreShellFocus);
         trayPanel = panel;
         panel.Closed += (_, _) => trayPanel = null;
@@ -191,37 +190,10 @@ partial class App
             if (key != AssemblyInfo.Accelerator)
                 menu.Add(CreateNativeTrayMenuItem(item));
 
-        var steamItem = new NativeMenuItem { Command = CreateSteamTrayAction() };
-        trayMenuBindings.Add(steamItem.Bind(NativeMenuItem.HeaderProperty,
-            ObserveSteamRunning().Select(static running => running ? Strings.CloseSteam : Strings.StartSteam)));
         menu.Add(new NativeMenuItem(Strings.OpenMainWindow) { Command = new Command(_ => RestoreMainWindow()) });
-        menu.Add(steamItem);
         menu.Add(new NativeMenuItemSeparator());
         menu.Add(new NativeMenuItem(Strings.Exit) { Command = new Command(_ => Shutdown()) });
     }
-
-    static ICommand CreateSteamTrayAction() => ReactiveCommand.CreateFromTask(async () =>
-    {
-        try
-        {
-            var steam = ISteamService.Instance;
-            if (steam.IsRunningSteamProcess)
-                await steam.TryKillSteamProcess();
-            else
-                steam.StartSteamWithParameter();
-        }
-        catch (Exception ex)
-        {
-            ex.LogAndShowT(nameof(App));
-        }
-    });
-
-    static IObservable<bool> ObserveSteamRunning() => Observable.Defer(() =>
-    {
-        var steam = SteamConnectService.Current;
-        return steam.Changed.Where(static change => change.PropertyName == nameof(steam.IsRunningSteamProcess))
-            .Select(_ => steam.IsRunningSteamProcess).StartWith(steam.IsRunningSteamProcess).DistinctUntilChanged();
-    });
 
     NativeMenuItem CreateNativeTrayMenuItem(TrayMenuItem item)
     {

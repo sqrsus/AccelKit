@@ -1,5 +1,3 @@
-using SteamKit2;
-
 namespace BD.WTTS.Converters;
 
 public sealed class StringFormatConverter : IValueConverter, IMultiValueConverter
@@ -27,15 +25,7 @@ public sealed class StringFormatConverter : IValueConverter, IMultiValueConverte
             }
             else if (decimal.TryParse(str, out decimal d))
             {
-                if (parameter is ECurrencyCode c1)
-                {
-                    return d.ToString("C", c1.GetCultureInfo());
-                }
-                else if (parameter is CurrencyCode c2)
-                {
-                    return d.ToString("C", c2.GetCultureInfo());
-                }
-                else if (string.Equals(para, Money, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(para, Money, StringComparison.OrdinalIgnoreCase))
                 {
                     return d.ToString("C", culture);
                 }

@@ -92,7 +92,6 @@ public static class ResourceService
             { AssemblyInfo.CultureName_Italian, "italian" },
         };
         AppResources.Culture = DefaultCurrentUICulture;
-        SteamApp.PreferredSteamLanguage = GetCurrentCultureSteamLanguageName();
     }
 
     public static void InitializeLanguage(string? cultureName)
@@ -105,7 +104,6 @@ public static class ResourceService
         CultureInfo.CurrentCulture = culture;
         mAcceptLanguage = GetAcceptLanguageCore();
         mLanguage = GetLanguageCore();
-        SteamApp.PreferredSteamLanguage = GetCurrentCultureSteamLanguageName();
     }
 
     static CultureInfo TryGetCultureInfo(string? cultureName, CultureInfo defaultCultureInfo)
@@ -122,27 +120,6 @@ public static class ResourceService
         {
             return defaultCultureInfo;
         }
-    }
-
-    public static string GetCurrentCultureSteamLanguageName()
-    {
-        try
-        {
-            var culture = Culture;
-            foreach (var item in SteamLanguages)
-            {
-                if (culture.IsMatch(item.Key))
-                {
-                    return item.Value;
-                }
-            }
-            return SteamApp.ResolveSteamLanguage(culture);
-        }
-        catch (Exception ex)
-        {
-            Log.Error(nameof(ResourceService), ex, nameof(GetCurrentCultureSteamLanguageName));
-        }
-        return SteamApp.ResolveSteamLanguage(DefaultCurrentUICulture);
     }
 
     static string GetAcceptLanguageCore()

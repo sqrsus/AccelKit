@@ -37,7 +37,7 @@ public enum AppServicesLevel : uint
     AppUpdateAndTrayIcon = 32,
 
     /// <summary>
-    /// Steam 服务组
+    /// 保留位：原 Steam 服务组已移除，位值保留以兼容 IPC 与命令行 <c>-l</c> 参数
     /// </summary>
     Steam = 64,
 
@@ -77,7 +77,6 @@ public enum AppServicesLevel : uint
         HttpClientFactory |
         Hosts |
         AppUpdateAndTrayIcon |
-        Steam |
         HttpProxy,
 
     #endregion

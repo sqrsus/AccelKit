@@ -8,7 +8,6 @@ namespace BD.WTTS.Serialization;
 [JsonSerializable(typeof(StartProxyResult))]
 [JsonSerializable(typeof(StartProxyResultCode))]
 [JsonSerializable(typeof(ProxyLogUpdate))]
-[JsonSerializable(typeof(IReadOnlyCollection<ScriptIPCDTO>))]
 internal sealed partial class AcceleratorIpcJsonSerializerContext : JsonSerializerContext
 {
     [ModuleInitializer]
@@ -17,7 +16,6 @@ internal sealed partial class AcceleratorIpcJsonSerializerContext : JsonSerializ
         GeneratedIpcJsonSerializer.RegisterContext(Default);
         MemoryPackFormatterProvider.Register<ReverseProxySettings>();
         MemoryPackFormatterProvider.Register<FlowStatistics>();
-        MemoryPackFormatterProvider.Register<ScriptIPCDTO>();
         MemoryPackFormatterProvider.Register<AccelerateProjectDTO>();
         MemoryPackFormatterProvider.Register(X509CertificatePackableFormatterAttribute.Formatter.Default);
     }

@@ -51,9 +51,6 @@ partial class Program
 
         #endregion
 
-        if (TryRunHeadlessIdle(args, out var idleExitCode))
-            return idleExitCode;
-
         instance = new(args);
         var exitCode = instance.StartAsync().GetAwaiter().GetResult();
         return CompleteExit(exitCode);
@@ -81,9 +78,6 @@ partial class Program
         // includes the host executable; unlike Main's args, its first element must be removed.
         var commandLineArgs = Environment.GetCommandLineArgs();
         var managedArgs = commandLineArgs.Length > 0 ? commandLineArgs[1..] : Array.Empty<string>();
-        if (TryRunHeadlessIdle(managedArgs, out var idleExitCode))
-            return idleExitCode;
-        instance = new(managedArgs) { IsCustomEntryPoint = true, };
         var exitCode = instance.StartAsync().GetAwaiter().GetResult();
         return CompleteExit(exitCode);
     }

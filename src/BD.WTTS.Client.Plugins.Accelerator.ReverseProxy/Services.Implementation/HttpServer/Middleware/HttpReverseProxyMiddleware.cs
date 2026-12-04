@@ -13,8 +13,6 @@ namespace BD.WTTS.Services.Implementation;
 sealed partial class HttpReverseProxyMiddleware
 {
     static readonly IDomainConfig defaultDomainConfig = new DomainConfig() { TlsSni = true, };
-    static readonly ReadOnlyMemory<byte> scriptXmlStart = Encoding.ASCII.GetBytes($"<script type=\"text/javascript\" src=\"{IReverseProxyService.Constants.InjectScriptPathPrefix}");
-    static readonly ReadOnlyMemory<byte> scriptXmlEnd = ".js\"></script>"u8.ToArray();
 
     readonly IHttpForwarder httpForwarder;
     readonly IReverseProxyHttpClientFactory httpClientFactory;
@@ -99,8 +97,7 @@ Actual value was {actualValue}.
             logger.LogWarning("{DnsWarning}", string.Format(dnsWarning, unknownHost));
         }
 
-        if (domainConfig == defaultDomainConfig &&
-            !reverseProxyConfig.Service.OnlyEnableProxyScript)
+        if (domainConfig == defaultDomainConfig)
         {
             // 部分运营商将奇怪的域名解析到 127.0.0.1 再此排除这些不支持的代理域名
             var ip = await reverseProxyConfig.DnsAnalysis.AnalysisDomainIpAsync(context.Request.Host.Host, IDnsAnalysisService.DNS_Dnspods, context.RequestAborted).FirstOrDefaultAsync(context.RequestAborted);
@@ -131,13 +128,6 @@ Actual value was {actualValue}.
                 destination = new Uri(newUrl);
             }
 
-            var settings = reverseProxyConfig.Service;
-            IEnumerable<IScriptConfig>? scriptConfigs = null;
-            var injectScripts = settings.IsEnableScript && context.Request.Method == HttpMethods.Get
-                && ScriptUserAgentMatcher.IsAllowed(context.Request.UserAgent(), settings.ScriptInjectScopeMode,
-                    settings.ScriptUserAgentPresets, settings.ScriptCustomUserAgents, settings.IsOnlyWorkSteamBrowser)
-                && reverseProxyConfig.TryGetScriptConfig(url, out scriptConfigs);
-
             var destinationPrefix = GetDestinationPrefix(context.Request.Scheme, context.Request.Host, destination);
             var httpClient = httpClientFactory.CreateHttpClient(context.Request.Host.Host, domainConfig);
             if (!string.IsNullOrEmpty(domainConfig.UserAgent))
@@ -164,27 +154,10 @@ Actual value was {actualValue}.
                 };
             }
 
-            var originalBody = context.Response.Body;
-            using var bufferedBody = injectScripts ? new MemoryStream() : null;
-            if (bufferedBody != null)
-                context.Response.Body = bufferedBody;
-            try
+            var error = await httpForwarder.SendAsync(context, destinationPrefix, httpClient, forwarderRequestConfig, HttpTransformer.Empty);
+            if (error != ForwarderError.None)
             {
-                var error = await httpForwarder.SendAsync(context, destinationPrefix, httpClient, forwarderRequestConfig, HttpTransformer.Empty);
-                if (error != ForwarderError.None)
-                {
-                    context.Response.Body = originalBody;
-                    await HandleErrorAsync(context, error);
-                }
-                else if (bufferedBody != null)
-                {
-                    await HandleScriptInject(context, scriptConfigs, bufferedBody, originalBody);
-                }
-            }
-            finally
-            {
-                if (bufferedBody != null)
-                    context.Response.Body = originalBody;
+                await HandleErrorAsync(context, error);
             }
         }
         else
@@ -220,7 +193,7 @@ Actual value was {actualValue}.
         domainConfig = null;
         unknownHost = null;
 
-        if (!reverseProxyConfig.Service.OnlyEnableProxyScript && reverseProxyConfig.TryGetDomainConfig(uri, out domainConfig) == true)
+        if (reverseProxyConfig.TryGetDomainConfig(uri, out domainConfig) == true)
         {
             return true;
         }
@@ -275,159 +248,6 @@ Actual value was {actualValue}.
         await context.Response.WriteAsync($"{error}:{context.GetForwarderErrorFeature()?.Exception?.Message}");
     }
 
-    /// <summary>
-    /// 处理脚本注入内容
-    /// </summary>
-    /// <param name="context"></param>
-    /// <param name="scripts"></param>
-    /// <param name="body"></param>
-    /// <param name="originalBody"></param>
-    /// <returns></returns>
-    async Task HandleScriptInject(HttpContext context, IEnumerable<IScriptConfig>? scripts, MemoryStream body, Stream originalBody)
-    {
-        async Task ResetBody()
-        {
-            body.Seek(0, SeekOrigin.Begin);
-            context.Response.ContentLength = body.Length;
-            await body.CopyToAsync(originalBody);
-            context.Response.Body = originalBody;
-        }
-
-        if (!scripts.Any_Nullable() ||
-            context.Response.StatusCode != StatusCodes.Status200OK ||
-            context.Response.ContentType == null ||
-            !context.Response.ContentType.Contains("text/html", StringComparison.OrdinalIgnoreCase))
-        {
-            await ResetBody();
-            return;
-        }
-
-        if (!string.IsNullOrEmpty(context.Response.Headers.ContentSecurityPolicy))
-        {
-            //var csp = context.Response.Headers.ContentSecurityPolicy.ToString();
-            //var marks = new string[] { "default-src", "script-src", "connect-src" };
-
-            //foreach (var mark in marks)
-            //{
-            //    var cspIndex = csp.IndexOf(mark);
-            //    if (cspIndex >= 0)
-            //    {
-            //        context.Response.Headers.ContentSecurityPolicy = csp.Insert(cspIndex + mark.Length, " " + IReverseProxyService.Constants.LocalDomain);
-            //    }
-            //}
-            context.Response.Headers.Remove("Content-Security-Policy");
-        }
-
-        var isSetBody = false;
-
-        if (scripts.Any() && body.Length < int.MaxValue)
-        {
-            try
-            {
-                body.Seek(0, SeekOrigin.Begin);
-                // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Encoding
-                var contentCompression = context.Response.Headers.ContentEncoding.ToString().ToLowerInvariant();
-                using Stream? bodyDecompress = GetStreamByContentCompression(body, contentCompression, CompressionMode.Decompress, true);
-
-                // The uncompressed body is already buffered; inspect its written range without copying it.
-                ReadOnlyMemory<byte> buffer_ = bodyDecompress == null
-                    ? body.GetBuffer().AsMemory(0, checked((int)body.Length))
-                    : await bodyDecompress.ToByteArrayAsync();
-
-                // https://github.com/dotnet/runtime/blob/v6.0.6/src/libraries/System.Net.Http/src/System/Net/Http/HttpContent.cs#L175
-                Encoding? encoding = context.Response.ContentTextEncoding();
-                if (encoding == null)
-                {
-                    if (!TryDetectEncoding(buffer_.Span, out encoding))
-                    {
-                        encoding = Encoding.UTF8;
-                    }
-                }
-
-                var isGithubHost = IsGithubHost(context.Request.Host.Host);
-                var isFindPosition = isGithubHost
-                    ? FindScriptInjectInsertPositionForGithub(buffer_, encoding, out var buffer, out var position)
-                    : FindScriptInjectInsertPosition(buffer_, encoding, out buffer, out position);
-
-                if (isFindPosition)
-                {
-                    using var bodyWriter = new MemoryStream();
-                    using Stream? bodyCompress = GetStreamByContentCompression(bodyWriter, contentCompression, CompressionMode.Compress, true);
-
-                    if (bodyCompress != null)
-                    {
-                        await WriteAsync(bodyCompress);
-                        await bodyCompress.DisposeAsync(); // 不主动释放压缩流会有残余数据未写入
-                    }
-                    else
-                    {
-                        await WriteAsync(bodyWriter);
-                        context.Response.Headers.Remove("Content-Encoding");
-                    }
-
-                    async Task WriteAsync(Stream bodyCoreWriter)
-                    {
-                        var html_start = buffer[..position];
-                        //#if DEBUG
-                        //                        var html_start_string = encoding.GetString(html_start.Span);
-                        //#endif
-                        await bodyCoreWriter.WriteAsync(html_start);
-                        foreach (var script in scripts)
-                        {
-                            await bodyCoreWriter.WriteAsync(scriptXmlStart);
-                            await bodyCoreWriter.WriteAsync(encoding.GetBytes(script.LocalId.ToString()));
-                            await bodyCoreWriter.WriteAsync(scriptXmlEnd);
-                        }
-                        var html_end = buffer[position..];
-                        //#if DEBUG
-                        //                        var html_end_string = encoding.GetString(html_end.Span);
-                        //#endif
-                        await bodyCoreWriter.WriteAsync(html_end);
-                    }
-
-                    isSetBody = true;
-                    await SetBodyAsync(bodyWriter);
-                }
-            }
-#if !DEBUG
-            catch
-#else
-            catch (Exception e)
-#endif
-            {
-#if DEBUG
-                var rawUrl = context.Request.RawUrl();
-                logger.LogError(e, "HandleScriptInject fail, rawUrl: {rawUrl}", rawUrl);
-#endif
-                await ResetBody();
-            }
-            finally
-            {
-                if (!isSetBody)
-                {
-                    await SetBodyAsync(body);
-                }
-                await body.DisposeAsync();
-            }
-
-            async Task SetBodyAsync(Stream stream)
-            {
-                context.Response.ContentLength = stream.Length;
-                stream.Seek(0, SeekOrigin.Begin);
-                await stream.CopyToAsync(originalBody);
-                context.Response.Body = originalBody;
-            }
-        }
-
-        static bool IsGithubHost(string? host)
-        {
-            if (string.IsNullOrWhiteSpace(host))
-                return false;
-
-            return host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-                host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase);
-        }
-    }
 
     static Stream? GetStreamByContentCompression(Stream stream, string contentCompression, CompressionMode mode, bool leaveOpen) => contentCompression switch
     {

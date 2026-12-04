@@ -9,7 +9,6 @@ sealed class TrayPanelViewModel : ReactiveObject, IDisposable
 
     readonly SerialDisposable acceleratorSubscription = new();
     readonly SerialDisposable accountSubscription = new();
-    readonly IDisposable steamSubscription;
     TrayMenuItem? accelerator;
     TrayMenuItem? accountGroup;
     TrayToggleState acceleratorState;
@@ -23,20 +22,13 @@ sealed class TrayPanelViewModel : ReactiveObject, IDisposable
     string downloadTraffic = NoSample;
     TrayAccountsStatus accountStatus;
     IReadOnlyList<TrayAccountItem> accounts = [];
-    string steamActionText = Strings.StartSteam;
     SecondarySection section;
 
     enum SecondarySection { None, Projects, Accounts }
 
-    public TrayPanelViewModel(ICommand steamAction, IObservable<bool> steamRunning)
+    public TrayPanelViewModel()
     {
-        SteamAction = steamAction;
-        steamSubscription = steamRunning.ObserveOn(RxSchedulers.MainThreadScheduler).Subscribe(running =>
-            this.RaiseAndSetIfChanged(ref steamActionText, running ? Strings.CloseSteam : Strings.StartSteam, nameof(SteamActionText)));
     }
-
-    public ICommand SteamAction { get; }
-    public string SteamActionText => steamActionText;
 
     public ICommand? AccelerationCommand => accelerator?.Command;
     public object? AccelerationCommandParameter => accelerator?.CommandParameter;
@@ -272,6 +264,5 @@ sealed class TrayPanelViewModel : ReactiveObject, IDisposable
         accelerationSession = null;
         acceleratorSubscription.Dispose();
         accountSubscription.Dispose();
-        steamSubscription.Dispose();
     }
 }

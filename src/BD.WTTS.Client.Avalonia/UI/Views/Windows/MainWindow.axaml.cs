@@ -30,10 +30,6 @@ public sealed partial class MainWindow : ReactiveAppWindow<MainWindowViewModel>
         }
         base.OnClosing(e);
 
-        if ((!e.Cancel || !IsVisible) && Steamworks.SteamClient.IsValid)
-        {
-            Steamworks.SteamFriends.ClearRichPresence();
-        }
     }
 
     static DateTime lastOpenedTime;
@@ -68,10 +64,6 @@ public sealed partial class MainWindow : ReactiveAppWindow<MainWindowViewModel>
     protected override async void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
-        if (Steamworks.SteamClient.IsValid)
-        {
-            Steamworks.SteamFriends.SetRichPresence("steam_display", "#Status_AtMainMenu");
-        }
         if (AppSplashScreen.IsInitialized)
         {
             SetStartDefaultPageName();
@@ -224,7 +216,6 @@ public sealed class AppSplashScreen : IApplicationSplashScreen
                     }
 
                     App.Instance.CompositeDisposable.Add(IViewModelManager.Instance.MainWindow);
-                    App.Instance.CompositeDisposable.Add(SteamConnectService.Current.Dispose);
 
                     IsInitialized = true;
                 }

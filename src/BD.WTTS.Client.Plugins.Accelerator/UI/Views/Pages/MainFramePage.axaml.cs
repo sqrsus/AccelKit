@@ -127,7 +127,6 @@ public partial class MainFramePage : UserControl
         var pageType = Tabs.SelectedItem switch
         {
             var item when ReferenceEquals(item, AcceleratorTab) => typeof(AcceleratorPage2),
-            var item when ReferenceEquals(item, ScriptTab) => typeof(ScriptPage),
             _ => null,
         };
 

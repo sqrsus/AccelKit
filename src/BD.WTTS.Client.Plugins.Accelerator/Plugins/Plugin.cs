@@ -10,13 +10,6 @@ namespace BD.WTTS.Plugins;
 #endif
 public sealed class Plugin : PluginBase<Plugin>, IPlugin
 {
-    static Plugin()
-    {
-#if WINDOWS
-        XunYouSDK.Initialize();
-#endif
-    }
-
     const string moduleName = AssemblyInfo.Accelerator;
 
     public override Guid Id => Guid.Parse(AssemblyInfo.AcceleratorId);
@@ -45,13 +38,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
             IconKey = Icon,
         };
 
-        //yield return new MenuTabItemViewModel()
-        //{
-        //    ResourceKeyOrName = nameof(Strings.ScriptConfig),
-        //    PageType = typeof(ScriptPage),
-        //    IsResourceGet = true,
-        //    IconKey = "DuplexPortraitOneSided",
-        //};
     }
 
     readonly TaskCompletionSource<IReverseProxyService> reverseProxyService = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -59,7 +45,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
     readonly BehaviorSubject<TrayToggleState> trayPreparation = new(TrayToggleState.Loading);
     int proxyInitializationState;
     internal Task ServicesReady { get; }
-    //readonly TaskCompletionSource<IAcceleratorService> acceleratorService = new();
 
     public Plugin()
     {
@@ -68,8 +53,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
 
     public override void ConfigureDemandServices(IServiceCollection services, Startup startup)
     {
-        services.TryAddScriptManager();
-
         if (startup.HasHttpProxy)
         {
 #if !DISABLE_ASPNET_CORE && (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
@@ -80,31 +63,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
         }
 
         services.AddSingleton<INetworkTestService, NetworkTestService>();
-
-        //if (startup.HasIPCRoot)
-        //{
-        //    services.AddSingleton<IAcceleratorService, BackendAcceleratorServiceImpl>();
-        //}
-        //else if (startup.IsMainProcess)
-        {
-            //services.AddSingleton(_ => acceleratorService.Task.GetAwaiter().GetResult());
-            services.AddSingleton<IAcceleratorService, BackendAcceleratorServiceImpl>();
-            services.AddSingleton<IXunYouAccelStateToFrontendCallback, XunYouAccelStateToFrontendCallbackImpl>();
-        }
-
-        if (startup.HasServerApiClient)
-        {
-            // 添加仓储服务
-            services.AddSingleton<IScriptRepository, ScriptRepository>();
-        }
-    }
-
-    sealed class XunYouAccelStateToFrontendCallbackImpl : IXunYouAccelStateToFrontendCallback
-    {
-        public void XunYouAccelStateToFrontendCallback(XunYouAccelStateModel m)
-        {
-            GameAcceleratorService.Current.XYAccelState = m;
-        }
     }
 
     public override void ConfigureRequiredServices(IServiceCollection services, Startup startup)
@@ -116,14 +74,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
 
     public override void ConfigureServices(IpcProvider ipcProvider, Startup startup)
     {
-        //if (startup.HasIPCRoot)
-        //{
-        //    ipcProvider.CreateIpcJoint(Ioc.Get<IAcceleratorService>());
-        //}
-        //else if (startup.IsMainProcess)
-        //{
-        //    ipcProvider.CreateIpcJoint(Ioc.Get<IXunYouAccelStateToFrontendCallback>());
-        //}
     }
 
     public override async ValueTask OnInitializeAsync()
@@ -233,7 +183,6 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
         try
         {
             await ProxyService.Current.ExitAsync();
-            GameAcceleratorSettings.MyGames.Save();
         }
         catch
         {
@@ -309,6 +258,5 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
     public override IEnumerable<(Action<IServiceCollection>? @delegate, bool isInvalid, string name)>? GetConfiguration(bool directoryExists)
     {
         yield return GetConfiguration<ProxySettings_>(directoryExists);
-        yield return GetConfiguration<GameAcceleratorSettings_>(directoryExists);
     }
 }

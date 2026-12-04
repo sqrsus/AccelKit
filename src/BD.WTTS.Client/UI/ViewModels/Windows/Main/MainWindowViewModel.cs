@@ -129,7 +129,6 @@ public sealed partial class MainWindowViewModel : WindowViewModel
         }
         try
         {
-            SteamConnectService.Current.Initialize();
         }
         catch (Exception ex)
         {

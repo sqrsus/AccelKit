@@ -68,28 +68,21 @@ partial class Startup // 自定义控制台命令参数
             DefaultValueFactory = _ => false,
             Description = Strings.L10nCore_CmdLocalServer,
         };
-        var devtools_steamrun = new Option<bool>("-steamrun")
-        {
-            DefaultValueFactory = _ => false,
-            Description = Strings.L10nCore_CmdSteamRun,
-        };
         var devtools = new Command("devtools")
         {
-            devtools_disable_gpu, devtools_use_wgl, devtools_use_localhost, devtools_steamrun,
+            devtools_disable_gpu, devtools_use_wgl, devtools_use_localhost,
         };
         devtools.SetAction(parseResult =>
         {
             var disable_gpu = parseResult.GetValue(devtools_disable_gpu);
             var use_wgl = parseResult.GetValue(devtools_use_wgl);
             var use_localhost = parseResult.GetValue(devtools_use_localhost);
-            var steamrun = parseResult.GetValue(devtools_steamrun);
 
 #if DEBUG
             AppSettings.UseLocalhostApiBaseUrl = use_localhost;
 #endif
             IsMainProcess = true;
             IsConsoleLineToolProcess = false;
-            IsSteamRun = steamrun;
 
             overrideLoggerMinLevel = LogLevel.Debug;
             IApplication.EnableDevtools = true;
@@ -107,22 +100,15 @@ partial class Startup // 自定义控制台命令参数
             DefaultValueFactory = _ => false,
             Description = Strings.L10nCore_CmdSilent,
         };
-        var common_steamrun = new Option<bool>("-steamrun")
-        {
-            DefaultValueFactory = _ => false,
-            Description = Strings.L10nCore_CmdSteamRun,
-        };
         var common = new Command("c", "common")
         {
-            common_silence, common_steamrun,
+            common_silence,
         };
         common.SetAction(parseResult =>
         {
             var silence = parseResult.GetValue(common_silence);
-            var steamrun = parseResult.GetValue(common_steamrun);
 
             IsMinimize = silence;
-            IsSteamRun = steamrun;
 
             IsMainProcess = true;
             IsConsoleLineToolProcess = false;
@@ -131,89 +117,6 @@ partial class Startup // 自定义控制台命令参数
         });
         rootCommand.Subcommands.Add(common);
 
-        // -clt steam -account
-        var steamuser_account = new Option<string>("-account")
-        {
-            Description = Strings.L10nCore_CmdSteamAccount,
-        };
-        var steamuser = new Command("steam", Strings.L10nCore_CmdSteam)
-        {
-            steamuser_account,
-        };
-        steamuser.SetAction(async parseResult =>
-        {
-            var account = parseResult.GetValue(steamuser_account);
-
-            if (!string.IsNullOrEmpty(account))
-            {
-#if WINDOWS
-                if (!WindowsPlatformServiceImpl.IsPrivilegedProcess)
-                {
-                    // 优先尝试管理员权限执行；Store (MSIX) 下若无法直接提权则回退当前进程直接切换
-                    var quotedAccount = account.Any(char.IsWhiteSpace) || account.Contains('"')
-                        ? $"\"{account.Replace("\"", "\\\"")}\""
-                        : account;
-                    var elevated = await RunSelfAsAdministrator($"-clt steam -account {quotedAccount}");
-                    if (elevated != null || !DesktopBridge.IsRunningAsUwp)
-                        return;
-                }
-#endif
-
-                RunUIApplication(AppServicesLevel.Steam);
-
-                await WaitConfiguredServices;
-
-                FileStream switchLock;
-                try
-                {
-                    Directory.CreateDirectory(IOPath.CacheDirectory);
-                    var lockPath = Path.Combine(IOPath.CacheDirectory, "steam-account-switch.lock");
-                    switchLock = File.Open(lockPath, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-                }
-                catch (IOException ex)
-                {
-                    Log.Error(nameof(Startup), ex, "Could not acquire the Steam account switch lock.");
-                    return;
-                }
-
-                using (switchLock)
-                    await SwitchSavedSteamAccountAsync(ISteamService.Instance, account);
-            }
-        });
-        rootCommand.Subcommands.Add(steamuser);
-
-        // -clt app -id 282800 -achievement
-        var run_SteamApp = CreateSteamAppCommand(async (id, achievement, cloudmanager, silence) =>
-        {
-            int exitCode = default;
-            if (cloudmanager || achievement)
-            {
-                RunUIApplication(AppServicesLevel.UI |
-                    AppServicesLevel.Steam |
-                    AppServicesLevel.HttpClientFactory, null,
-                    loadModules: AssemblyInfo.GameList);
-                await WaitConfiguredServices;
-
-                if (TryGetPlugins(out var plugins) && plugins.Any_Nullable())
-                {
-                    await plugins.First().OnCommandRun(id.ToString(), achievement ? nameof(achievement) : nameof(cloudmanager));
-                    StartUIApplication();
-                }
-                else
-                {
-                    // 找不到插件，可能该插件已被删除
-                    INotificationService.Instance.Notify(Strings.GameList + " plugin does not exist.", NotificationType.Message);
-                    return 404;
-                }
-            }
-            else
-            {
-                return HeadlessSteamIdleWorker.Run(id);
-            }
-
-            return exitCode;
-        }, out _, out _);
-        rootCommand.Subcommands.Add(run_SteamApp);
 
         // -clt show -config -cert
         var show_cert = new Option<bool>("-cert")
@@ -601,111 +504,6 @@ partial class Startup // 自定义控制台命令参数
         //        rootCommand.Subcommands.Add(types);
     }
 
-    static Command CreateSteamAppCommand(
-        Func<int, bool, bool, bool, Task<int>> action,
-        out Option<bool> achievement,
-        out Option<bool> cloudmanager)
-    {
-        var id = new Option<int>("-id")
-        {
-            Required = true,
-            Description = Strings.L10nCore_CmdGameId,
-        };
-        achievement = new Option<bool>("-achievement")
-        {
-            Description = Strings.L10nCore_CmdAchievements,
-        };
-        cloudmanager = new Option<bool>("-cloudmanager")
-        {
-            Description = Strings.L10nCore_CmdCloudManager,
-        };
-        var silence = new Option<bool>("-silence")
-        {
-            DefaultValueFactory = _ => false,
-            Description = Strings.L10nCore_CmdIdle,
-        };
-        var command = new Command("app", Strings.L10nCore_CmdRunGame)
-        {
-            id, achievement, cloudmanager, silence,
-        };
-        var achievementOption = achievement;
-        var cloudmanagerOption = cloudmanager;
-        command.SetAction(async parseResult =>
-        {
-            var appId = parseResult.GetValue(id);
-            if (appId <= 0)
-            {
-                Console.Error.WriteLine("-id must be a positive 32-bit Steam AppID.");
-                return -1;
-            }
-            return await action(appId,
-                parseResult.GetValue(achievementOption),
-                parseResult.GetValue(cloudmanagerOption),
-                parseResult.GetValue(silence));
-        });
-        return command;
-    }
-
-    static async Task SwitchSavedSteamAccountAsync(ISteamService steamService, string account)
-    {
-        if (!steamService.TryGetRememberUserList(out var users))
-            return;
-
-        var selected = users.FirstOrDefault(user => user.AccountName == account);
-        if (selected is null || !await steamService.TryKillSteamProcess())
-            return;
-
-        foreach (var user in users)
-        {
-            user.MostRecent = user == selected;
-            user.AutoLogin = user.MostRecent;
-        }
-
-        steamService.UpdateLocalUserData(users);
-        await steamService.SetSteamCurrentUserAsync(account);
-        steamService.StartSteamWithParameter();
-    }
-
-    /// <summary>Dispatches plain Steam idling before application services are initialized.</summary>
-    public static bool TryRunHeadlessIdle(string[] args, out int exitCode)
-    {
-        exitCode = 0;
-        if (args.Length != 0)
-            args = GetArgsByCustomUrlScheme(args[0]) ?? args;
-        if (args.Length < 2 || !string.Equals(args[0], clt_, StringComparison.OrdinalIgnoreCase) ||
-            args[1] != "app")
-            return false;
-
-        try
-        {
-            var command = CreateSteamAppCommand(
-                static (id, _, _, _) => Task.FromResult(HeadlessSteamIdleWorker.Run(id)),
-                out var achievement, out var cloudmanager);
-            var root = new RootCommand { command };
-            var result = root.Parse(args[1..]);
-            if (result.Errors.Count == 0 &&
-                (result.GetValue(achievement) || result.GetValue(cloudmanager)))
-                return false;
-            exitCode = result.InvokeAsync().GetAwaiter().GetResult();
-        }
-        catch (Exception ex)
-        {
-            Console.Error.WriteLine(ex);
-            exitCode = 1;
-        }
-        return true;
-    }
 #endif
 
-#if WINDOWS
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    async ValueTask<Process?> RunSelfAsAdministrator(string arguments)
-    {
-        var processPath = (DesktopBridge.IsRunningAsUwp ? DesktopBridgeHelper.TryGetAppExecutionAliasPath() : null)
-            ?? Environment.ProcessPath;
-        processPath.ThrowIsNull();
-        var process = await WindowsPlatformServiceImpl.StartAsAdministrator(processPath, arguments);
-        return process;
-    }
-#endif
 }

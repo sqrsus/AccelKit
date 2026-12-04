@@ -294,18 +294,6 @@
 						<TextBlock Grid.Column="1" Classes="trayMenuLabel" Text="{x:Static spp:Strings.OpenMainWindow}" />
 					</Grid>
 				</Button>
-				<Button
-					x:Name="SteamActionButton"
-					AutomationProperties.Name="{Binding SteamActionText}"
-					Classes="trayMenuRow"
-					Click="DismissAfterAction"
-					Command="{Binding SteamAction}">
-					<Grid ColumnDefinitions="16,*" ColumnSpacing="8">
-						<PathIcon Width="14" Height="14" HorizontalAlignment="Center" VerticalAlignment="Center"
-						          Data="{StaticResource Steam}" />
-						<TextBlock Grid.Column="1" Classes="trayMenuLabel" Text="{Binding SteamActionText}" />
-					</Grid>
-				</Button>
 				<Border x:Name="OptionalActionsSeparator" Height="1" Margin="0,3" IsVisible="False"
 				        Background="{DynamicResource CardStrokeColorDefaultBrush}" />
 				<Button

@@ -97,11 +97,6 @@
         </ContentControl>
         <ContentControl Classes="settings-section">
             <ContentControl.Template>
-                <ControlTemplate><spp:Settings_Steam /></ControlTemplate>
-            </ContentControl.Template>
-        </ContentControl>
-        <ContentControl Classes="settings-section">
-            <ContentControl.Template>
                 <ControlTemplate><spp:AboutPage /></ControlTemplate>
             </ContentControl.Template>
         </ContentControl>

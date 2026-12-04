@@ -76,54 +76,12 @@ sealed class TunnelPassThroughMiddleware
 
         try
         {
-            // 加速域名与需要注入脚本的域名仍然解密
-            if (reverseProxyConfig.IsMatch(host))
-            {
-                return false;
-            }
-            return IsScriptMatched(host) == false;
+            // 加速域名仍然解密，其余域名透传
+            return reverseProxyConfig.IsMatch(host) == false;
         }
         catch
         {
             return false;
         }
-    }
-
-    /// <summary>
-    /// 是否需要为该域名注入脚本
-    /// </summary>
-    /// <param name="host"></param>
-    /// <returns></returns>
-    bool IsScriptMatched(string host)
-    {
-        if (!IReverseProxyService.Constants.Instance.IsEnableScript || reverseProxyConfig.ProxyScripts == null)
-        {
-            return false;
-        }
-
-        foreach (var script in reverseProxyConfig.ProxyScripts)
-        {
-            foreach (var pattern in script.MatchDomainNamesArray)
-            {
-                var schemeEnd = pattern.IndexOf("://", StringComparison.Ordinal);
-                if (pattern.StartsWith('/') || schemeEnd < 0)
-                {
-                    return true;
-                }
-
-                var authority = pattern[(schemeEnd + 3)..].Split('/')[0];
-                if (authority.Contains(':') || authority.Contains('?') || authority.Contains('#'))
-                {
-                    return true;
-                }
-
-                var hostPattern = "^" + Regex.Escape(authority).Replace("\\*", ".*") + "$";
-                if (Regex.IsMatch(host, hostPattern, RegexOptions.IgnoreCase))
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }

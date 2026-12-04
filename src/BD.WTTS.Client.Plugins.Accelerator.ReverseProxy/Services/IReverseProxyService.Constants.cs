@@ -32,13 +32,6 @@ public partial interface IReverseProxyService : IDisposable
 
         public const ExternalProxyType DefaultTwoLevelAgentProxyType = ExternalProxyType.Socks5;
 
-        public const string LocalDomain = "local.steampp.net";
-
-        /// <summary>
-        /// 同源脚本注入路径前缀，避免使用外域 script src 造成页面脚本 publicPath 污染。
-        /// </summary>
-        public const string InjectScriptPathPrefix = "/WattToolkit_Inject/";
-
         public static IPAddress DefaultProxyIp => IPAddress.Any;
     }
 
@@ -46,9 +39,6 @@ public partial interface IReverseProxyService : IDisposable
     /// 当前代理服务是否正在运行
     /// </summary>
     bool ProxyRunning { get; }
-
-    /// <inheritdoc cref="IReverseProxySettings.Scripts"/>
-    IReadOnlyCollection<ScriptIPCDTO>? Scripts { get; set; }
 
     /// <summary>
     /// 启动代理服务
@@ -93,27 +83,6 @@ public partial interface IReverseProxySettings
     IReadOnlyCollection<AccelerateProjectDTO>? ProxyDomains { get; set; }
 
     /// <summary>
-    /// 当前勾选的脚本集
-    /// </summary>
-    IReadOnlyCollection<ScriptIPCDTO>? Scripts { get; set; }
-
-    /// <summary>
-    /// 是否启用脚本
-    /// </summary>
-    bool IsEnableScript { get; set; }
-
-    /// <summary>
-    /// 是否只针对 Steam 内置浏览器启用脚本
-    /// </summary>
-    bool IsOnlyWorkSteamBrowser { get; set; }
-
-    ScriptInjectScopeMode ScriptInjectScopeMode { get; set; }
-
-    ScriptUserAgentPreset ScriptUserAgentPresets { get; set; }
-
-    string? ScriptCustomUserAgents { get; set; }
-
-    /// <summary>
     /// 代理服务器端口号
     /// </summary>
     ushort ProxyPort { get; set; }
@@ -134,28 +103,9 @@ public partial interface IReverseProxySettings
     bool IsProxyGOG { get; set; }
 
     /// <summary>
-    /// 开启加速后仅代理脚本而不加速
-    /// </summary>
-    bool OnlyEnableProxyScript { get; set; }
-
-    /// <summary>
     /// 启用 Http 链接转发到 Https
     /// </summary>
     bool EnableHttpProxyToHttps { get; set; }
-
-    #region Socks5
-
-    /// <summary>
-    /// Socks5 Enable
-    /// </summary>
-    bool Socks5ProxyEnable { get; set; }
-
-    /// <summary>
-    /// Socks5 监听端口
-    /// </summary>
-    ushort Socks5ProxyPortId { get; set; }
-
-    #endregion Socks5
 
     #region TwoLevelAgent(二级代理)
 
@@ -190,12 +140,6 @@ public partial interface IReverseProxySettings
 public readonly partial record struct ReverseProxySettings(
     [property: MP2Key(0)]
     IReadOnlyCollection<AccelerateProjectDTO>? ProxyDomains,
-    [property:MP2Key(1)]
-    IReadOnlyCollection<ScriptIPCDTO>? Scripts,
-    [property:MP2Key(2)]
-    bool IsEnableScript,
-    [property:MP2Key(3)]
-    bool IsOnlyWorkSteamBrowser,
     [property:MP2Key(4)]
     ushort ProxyPort,
     [property:MP2Key(5)]
@@ -204,14 +148,8 @@ public readonly partial record struct ReverseProxySettings(
     ProxyMode ProxyMode,
     [property:MP2Key(7)]
     bool IsProxyGOG,
-    [property:MP2Key(8)]
-    bool OnlyEnableProxyScript,
     [property:MP2Key(9)]
     bool EnableHttpProxyToHttps,
-    [property:MP2Key(10)]
-    bool Socks5ProxyEnable,
-    [property:MP2Key(11)]
-    ushort Socks5ProxyPortId,
     [property:MP2Key(12)]
     bool TwoLevelAgentEnable,
     [property:MP2Key(13)]
@@ -229,13 +167,7 @@ public readonly partial record struct ReverseProxySettings(
     [property:MP2Key(19)]
     bool IsSupportIpv6,
     [property:MP2Key(22)]
-    string? ServerSideProxyToken,
-    [property: MP2Key(23)]
-    ScriptInjectScopeMode ScriptInjectScopeMode = ScriptInjectScopeMode.All,
-    [property: MP2Key(24)]
-    ScriptUserAgentPreset ScriptUserAgentPresets = ScriptUserAgentPreset.None,
-    [property: MP2Key(25)]
-    string? ScriptCustomUserAgents = null)
+    string? ServerSideProxyToken)
 {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal IPAddress GetProxyIp() => GetProxyIp(ProxyIp);
@@ -261,20 +193,11 @@ public readonly partial record struct ReverseProxySettings(
     internal void SetValue(IReverseProxySettings settings)
     {
         settings.ProxyDomains = ProxyDomains;
-        settings.Scripts = Scripts;
-        settings.IsEnableScript = IsEnableScript;
-        settings.IsOnlyWorkSteamBrowser = IsOnlyWorkSteamBrowser;
-        settings.ScriptInjectScopeMode = ScriptInjectScopeMode;
-        settings.ScriptUserAgentPresets = ScriptUserAgentPresets;
-        settings.ScriptCustomUserAgents = ScriptCustomUserAgents;
         settings.ProxyPort = ProxyPort == default ? ReverseProxyServiceImpl.DefaultProxyPort : ProxyPort;
         settings.ProxyIp = GetProxyIp();
         settings.ProxyMode = ProxyMode;
         settings.IsProxyGOG = IsProxyGOG;
-        settings.OnlyEnableProxyScript = OnlyEnableProxyScript;
         settings.EnableHttpProxyToHttps = EnableHttpProxyToHttps;
-        settings.Socks5ProxyEnable = Socks5ProxyEnable;
-        settings.Socks5ProxyPortId = Socks5ProxyPortId;
         settings.TwoLevelAgentEnable = TwoLevelAgentEnable;
         settings.TwoLevelAgentProxyType = TwoLevelAgentProxyType;
         settings.TwoLevelAgentIp = TwoLevelAgentIp;

@@ -22,21 +22,6 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
     /// <inheritdoc cref="IReverseProxyService.ProxyDomains"/>
     public IReadOnlyCollection<AccelerateProjectDTO>? ProxyDomains { get; set; }
 
-    /// <inheritdoc cref="IReverseProxyService.Scripts"/>
-    public IReadOnlyCollection<ScriptIPCDTO>? Scripts { get; set; }
-
-    /// <inheritdoc cref="IReverseProxyService.IsEnableScript"/>
-    public bool IsEnableScript { get; set; }
-
-    /// <inheritdoc cref="IReverseProxyService.IsOnlyWorkSteamBrowser"/>
-    public bool IsOnlyWorkSteamBrowser { get; set; }
-
-    public ScriptInjectScopeMode ScriptInjectScopeMode { get; set; }
-
-    public ScriptUserAgentPreset ScriptUserAgentPresets { get; set; }
-
-    public string? ScriptCustomUserAgents { get; set; }
-
     public const ushort DefaultProxyPort = 26501;
 
     /// <inheritdoc cref="IReverseProxyService.ProxyPort"/>
@@ -51,19 +36,8 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
     /// <inheritdoc cref="IReverseProxyService.IsProxyGOG"/>
     public bool IsProxyGOG { get; set; }
 
-    /// <inheritdoc cref="IReverseProxyService.OnlyEnableProxyScript"/>
-    public bool OnlyEnableProxyScript { get; set; }
-
     /// <inheritdoc cref="IReverseProxyService.EnableHttpProxyToHttps"/>
     public bool EnableHttpProxyToHttps { get; set; }
-
-    // Socks5
-
-    /// <inheritdoc cref="IReverseProxyService.Socks5ProxyEnable"/>
-    public bool Socks5ProxyEnable { get; set; }
-
-    /// <inheritdoc cref="IReverseProxyService.Socks5ProxyPortId"/>
-    public ushort Socks5ProxyPortId { get; set; }
 
     // TwoLevelAgent(二级代理)
 

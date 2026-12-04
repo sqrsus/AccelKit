@@ -22,23 +22,8 @@
 		<Compile Include="..\ImplicitUsings.JsonProperty.cs">
 			<LinkBase>Properties</LinkBase>
 		</Compile>
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameTools\Services.Implementation\CpuScheduling\CpuTopology.cs" />
-		<Compile Include="..\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy\Services.Implementation\HttpServer\Middleware\HttpReverseProxyMiddleware.FindScriptInjectInsertPosition.cs">
-			<LinkBase>Services.Implementation\HttpServer\Middleware</LinkBase>
-		</Compile>
 		<Compile Include="..\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy\Services.Implementation\Certificate\CertGenerator.cs">
 			<LinkBase>Services.Implementation\Certificate</LinkBase>
-		</Compile>
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameTools\Services\ShaderCacheFileStore.cs" />
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameTools\Services\ShaderCacheLocations.cs" />
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameList\Saves\*.cs">
-			<LinkBase>Saves</LinkBase>
-		</Compile>
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameList\UI\ViewModels\Pages\SteamAppEditApplyHelper.cs">
-			<LinkBase>UI\ViewModels\Pages</LinkBase>
-		</Compile>
-		<Compile Include="..\BD.WTTS.Client.Plugins.GameList\UI\ViewModels\Pages\EditAppDiffBuilder.cs;..\BD.WTTS.Client.Plugins.GameList\UI\ViewModels\Pages\EditAppTreeItemViewModel.cs;..\BD.WTTS.Client.Plugins.GameList\UI\ViewModels\Pages\GameListDisplayHelper.cs">
-			<LinkBase>UI\ViewModels\Pages</LinkBase>
 		</Compile>
 		<Compile Include="..\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy\Services\Certificate\CertificateFailureDiagnostics.cs" />
 		<Compile Include="..\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy\Services\Certificate\CertificateTrustStore.cs" />
@@ -81,8 +66,6 @@
 	<ItemGroup>
 		<ProjectReference Include="..\BD.WTTS.Client\BD.WTTS.Client.csproj" />
 		<ProjectReference Include="..\BD.WTTS.Client.Plugins.Accelerator\BD.WTTS.Client.Plugins.Accelerator.csproj" />
-		<ProjectReference Include="..\BD.WTTS.Client.Plugins.Authenticator\BD.WTTS.Client.Plugins.Authenticator.csproj" />
-		<ProjectReference Include="..\BD.WTTS.Client.Plugins.GameAccount\BD.WTTS.Client.Plugins.GameAccount.csproj" />
 	</ItemGroup>
 
     <ItemGroup>

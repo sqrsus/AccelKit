@@ -61,9 +61,6 @@ internal static class SharedSqliteNativeLibrary
         if (File.Exists(GetPackageLibraryPath(sqliteFilename)) &&
             (AddDllDirectory(packageLibraries) == 0 || !SetDefaultDllDirectories(LoadLibrarySearchDefaultDirs)))
             throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-#if !APP_REVERSE_PROXY
-        NativeLibrary.SetDllImportResolver(typeof(global::Steamworks.SteamClient).Assembly, ResolveSteamApi);
-#endif
 #endif
         NativeLibrary.SetDllImportResolver(typeof(global::SQLitePCL.SQLite3Provider_e_sqlite3).Assembly, Resolve);
     }
@@ -81,20 +78,6 @@ internal static class SharedSqliteNativeLibrary
 #endif
     }
 
-#if WINDOWS && !APP_REVERSE_PROXY
-    static nint ResolveSteamApi(string name, Assembly assembly, DllImportSearchPath? searchPath)
-    {
-        const string filename = "steam_api64.dll";
-        if (!name.Equals("steam_api64", StringComparison.OrdinalIgnoreCase) &&
-            !name.Equals(filename, StringComparison.OrdinalIgnoreCase))
-            return nint.Zero;
-
-        var path = GetPackageLibraryPath(filename);
-        if (!File.Exists(path))
-            path = Path.Combine(executableDirectory, filename);
-        return LoadWindowsLibrary(path);
-    }
-#endif
 
     static string GetSqlitePath()
     {

@@ -41,7 +41,6 @@
     <File Path="src/Utils.cs" />
   </Folder>
   <Folder Name="/0.Root/Source/ImplicitUsings/">
-    <File Path="src/ImplicitUsings.ArchiSteamFarm.cs" />
     <File Path="src/ImplicitUsings.AspNetCore.cs" />
     <File Path="src/ImplicitUsings.AutoMapper.cs" />
     <File Path="src/ImplicitUsings.Avalonia.cs" />
@@ -66,7 +65,6 @@
     <File Path="src/ImplicitUsings.Services.cs" />
     <File Path="src/ImplicitUsings.Settings.cs" />
     <File Path="src/ImplicitUsings.SQLite.cs" />
-    <File Path="src/ImplicitUsings.Steam.cs" />
     <File Path="src/ImplicitUsings.UI.cs" />
     <File Path="src/ImplicitUsings.UI.ViewModels.cs" />
     <File Path="src/ImplicitUsings.UI.Views.cs" />
@@ -117,15 +115,6 @@
     <Project Path="ref/dotnetCampus.Ipc/src/dotnetCampus.Ipc.Analyzers/dotnetCampus.Ipc.Analyzers.csproj" />
     <Project Path="ref/dotnetCampus.Ipc/src/dotnetCampus.Ipc/dotnetCampus.Ipc.csproj" />
   </Folder>
-  <Folder Name="/2.Reference/Steam/">
-    <Project Path="ref/Facepunch.Steamworks/Facepunch.Steamworks/Facepunch.Steamworks.Posix.csproj" />
-    <Project Path="ref/Facepunch.Steamworks/Facepunch.Steamworks/Facepunch.Steamworks.Win64.csproj" />
-    <Project Path="ref/Gameloop.Vdf/Gameloop.Vdf/Gameloop.Vdf.csproj" />
-    <Project Path="ref/Steam4NET/Steam4NET/Steam4NET.csproj" />
-    <Project Path="ref/SteamClient/ref/ValveKeyValue/ValveKeyValue/ValveKeyValue/ValveKeyValue.csproj" />
-    <Project Path="ref/SteamClient/src/BD.SteamClient.Models.Protobuf/BD.SteamClient.Models.Protobuf.csproj" />
-    <Project Path="ref/SteamClient/src/BD.SteamClient/BD.SteamClient.csproj" />
-  </Folder>
   <Folder Name="/2.Reference/WinAuth/">
     <Project Path="ref/WinAuth/src/WinAuth/WinAuth.csproj" />
   </Folder>
@@ -165,12 +154,6 @@
   <Folder Name="/5.Plugins/">
     <Project Path="src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj" />
     <Project Path="src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.ArchiSteamFarmPlus/BD.WTTS.Client.Plugins.ArchiSteamFarmPlus.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.Authenticator/BD.WTTS.Client.Plugins.Authenticator.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.GameAccount/BD.WTTS.Client.Plugins.GameAccount.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.GameList/BD.WTTS.Client.Plugins.GameList.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.GameTools/BD.WTTS.Client.Plugins.GameTools.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.SteamIdleCard/BD.WTTS.Client.Plugins.SteamIdleCard.csproj" />
   </Folder>
   <Folder Name="/6.Tools/">
     <Project Path="ref/Common/src/BD.Common.Settings.V4.SourceGenerator.Tools/BD.Common.Settings.V4.SourceGenerator.Tools.csproj" />

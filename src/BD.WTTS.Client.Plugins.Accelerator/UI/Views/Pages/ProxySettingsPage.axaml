@@ -80,12 +80,6 @@
                 <Button Content="选择证书"/>
               </DockPanel>-->
 
-            <ui:FASettingsExpanderItem Description="{x:Static spp:Strings.L10nAccel_066}">
-                <TextBlock Text="{x:Static spp:Strings.CommunityFix_ProxyOnlyOnScript}" />
-                <ui:FASettingsExpanderItem.Footer>
-                    <ToggleSwitch Classes="LeftContent" IsChecked="{Binding Source={x:Static ms:ProxySettings.OnlyEnableProxyScript}, Path=Value, Mode=TwoWay}" />
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
         </ui:FASettingsExpander>
 
 

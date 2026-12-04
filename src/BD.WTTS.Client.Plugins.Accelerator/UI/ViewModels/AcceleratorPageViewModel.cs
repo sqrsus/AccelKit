@@ -63,7 +63,6 @@ public sealed partial class AcceleratorPageViewModel
                 Toast.Show(ToastIcon.Warning, AppResources.Warning_PleaseStopAccelerate);
 
             // 刷新时重新加载迅游游戏数据
-            GameAcceleratorService.Current.LoadGames();
         });
 
         ProxySettingsCommand = ReactiveCommand.Create(() =>

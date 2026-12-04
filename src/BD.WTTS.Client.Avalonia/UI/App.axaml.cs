@@ -1,4 +1,3 @@
-using AngleSharp.Dom;
 using Avalonia.Input;
 using BD.WTTS.Client.Resources;
 using System.Drawing.Drawing2D;
@@ -109,36 +108,8 @@ public sealed partial class App : Application
 #if WINDOWS || LINUX || MACOS
             if (GeneralSettings.MinimizeOnStartup.Value)
                 Startup.Instance.IsMinimize = true;
-
-#if WINDOWS
-            // The bundled Steamworks library is only available to Windows x64 processes.
-            if (Startup.Instance.IsSteamRun && RuntimeInformation.ProcessArchitecture != Architecture.Arm64)
-#else
-            if (Startup.Instance.IsSteamRun)
 #endif
-            {
-                try
-                {
-                    Steamworks.Dispatch.OnException = (e) =>
-                    {
-                        Log.Error(nameof(Steamworks), e, "Steamworks.SteamClient OnException.");
-                    };
 
-                    // Init Client
-                    Steamworks.SteamClient.Init(2425030);
-
-                    //if (Steamworks.SteamClient.IsValid)
-                    //{
-                    //    Steamworks.SteamFriends.SetRichPresence("steam_display", "#Status_AtMainMenu");
-                    //    //var r = Steamworks.SteamFriends.GetRichPresence("steam_display");
-                    //}
-                }
-                catch (Exception ex)
-                {
-                    Log.Error(nameof(Steamworks), ex, "Steamworks.SteamClient Init");
-                }
-            }
-#endif
         }
         catch (Exception ex)
         {

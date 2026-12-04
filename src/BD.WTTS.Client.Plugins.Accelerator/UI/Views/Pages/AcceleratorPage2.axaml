@@ -241,13 +241,6 @@
 			<ToggleSwitch
 				VerticalAlignment="Center"
 				Classes="NoContent"
-				IsChecked="{Binding Source={x:Static s:ProxyService.Current}, Path=IsEnableScript, Mode=TwoWay}"
-				OffContent="{x:Static spp:Strings.CommunityFix_EnableScriptService}"
-				OnContent="{x:Static spp:Strings.CommunityFix_EnableScriptService}" />
-
-			<ToggleSwitch
-				VerticalAlignment="Center"
-				Classes="NoContent"
 				IsChecked="{Binding Source={x:Static ms:ProxySettings.ProgramStartupRunProxy}, Path=Value, Mode=TwoWay}"
 				OffContent="{x:Static spp:Strings.CommunityFix_AutoRunProxy}"
 				OnContent="{x:Static spp:Strings.CommunityFix_AutoRunProxy}" />
@@ -341,61 +334,6 @@
                 </ui:FAComboBox.ItemTemplate>
             </ui:FAComboBox>-->
 
-			<StackPanel IsVisible="{x:Static spp:XunYouSDK.IsSupported}}" Spacing="10">
-				<Separator Margin="0,8" Classes="Horizontal" />
-
-				<TextBlock Text="{x:Static spp:Strings.L10nAccel_051}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
-
-				<ToggleSwitch
-					VerticalAlignment="Center"
-					Classes="NoContent"
-					IsChecked="{Binding Source={x:Static ms:ProxySettings.AutoShowWattAcceleratorWindow}, Path=Value, Mode=TwoWay}"
-					OffContent="{x:Static spp:Strings.GameAccelerator_SetShowWattWindow}"
-					OnContent="{x:Static spp:Strings.GameAccelerator_SetShowWattWindow}" />
-
-				<!--<TextBlock Text="{x:Static spp:Strings.GameAccelerator_WattAcceleratorInstallPath}" Theme="{StaticResource BodyStrongTextBlockStyle}" />
-
-            <ui:FASettingsExpander Description="{Binding Source={x:Static ms:GameAcceleratorSettings.WattAcceleratorDirPath}, Path=Value, Mode=OneWay}}" IsExpanded="True">
-                <ui:FASettingsExpander.IconSource>
-                    <ui:FAFontIconSource FontFamily="Segoe Fluent Icons" Glyph="&#xE756;" />
-                </ui:FASettingsExpander.IconSource>
-                <StackPanel
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal"
-                    Spacing="5">
-                    <Button Content="打开文件夹" />
-                    <Button Content="选择路径" />
-                </StackPanel>
-            </ui:FASettingsExpander>-->
-
-				<!--<ItemsControl>
-                    <ItemsControl.Items>
-					</ItemsControl.Items>
-					<ItemsControl.ItemsPanel>
-						<ItemsPanelTemplate>
-							<spp:FixedWrapPanel ItemsPerLine="2" Spacing="5" />
-						</ItemsPanelTemplate>
-					</ItemsControl.ItemsPanel>
-				</ItemsControl>-->
-
-				<Button
-					HorizontalAlignment="Stretch"
-					Command="{Binding ShowXunYouWindow, Source={x:Static s:GameAcceleratorService.Current}}"
-					Content="{x:Static spp:Strings.GameAccelerator_ShowWattAccelerator}">
-					<Button.CommandParameter>
-						<x:Boolean>True</x:Boolean>
-					</Button.CommandParameter>
-				</Button>
-				<Button
-					HorizontalAlignment="Stretch"
-					Command="{Binding InstallAcceleratorCommand, Source={x:Static s:GameAcceleratorService.Current}}"
-					Content="{x:Static spp:Strings.GameAccelerator_InstallWattAccelerator}" />
-				<Button
-					HorizontalAlignment="Stretch"
-					Command="{Binding UninstallAcceleratorCommand, Source={x:Static s:GameAcceleratorService.Current}}"
-					Content="{x:Static spp:Strings.GameAccelerator_UninstallWattAccelerator}" />
-
-			</StackPanel>
 		</StackPanel>
 	</spp:PageBase.PaneContent>
 	<Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,*">
@@ -462,34 +400,10 @@
 			</TabStripItem>
 			<TabStripItem Content="{x:Static spp:Strings.CommunityFix_Services}"
 			              IsVisible="{Binding Source={x:Static s:ProxyService.Current}, Path=ProxyStatus, Mode=OneWay}" />
-			<TabStripItem Content="{x:Static spp:Strings.L10nAccel_053}"
-			              IsVisible="{Binding Source={x:Static s:ProxyService.Current}, Path=IsAnyProxyScripts, Mode=OneWay}" />
 			<TabStripItem Content="{x:Static spp:Strings.CommunityFix_ProxyLog}"
 			              IsVisible="{Binding Source={x:Static s:ProxyService.Current}, Path=ProxyStatus, Mode=OneWay}" />
 			<TabStripItem Content="{x:Static spp:Strings.CommunityFix_FlowStatistics}"
 			              IsVisible="{Binding Source={x:Static s:ProxyService.Current}, Path=ProxyStatus, Mode=OneWay}" />
-			<TabStripItem Name="GameAccTab">
-				<!--<WrapPanel>-->
-				<TextBlock Text="{x:Static spp:Strings.L10nAccel_054}" />
-				<!--<Border
-                        Margin="5,0,0,0"
-                        Padding="5,1"
-                        VerticalAlignment="Center"
-                        CornerRadius="2">
-						<Border.Background>
-							<LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-								<GradientStop Offset="0.0" Color="#EEAD92" />
-								<GradientStop Offset="1.0" Color="#6018DC" />
-							</LinearGradientBrush>
-						</Border.Background>
-						<TextBlock
-                            VerticalAlignment="Center"
-                            FontSize="10"
-                            Foreground="White"
-                            Text="收费" />
-                    </Border>-->
-				<!--</WrapPanel>-->
-			</TabStripItem>
 			<TabStripItem Content="{x:Static spp:Strings.L10nAccel_055}" IsVisible="True" />
 			<TabStripItem Content="dummy_tab_for_transisit_animation" IsVisible="False" />
 		</TabStrip>
@@ -583,82 +497,17 @@
 			<!--  加速服务  -->
 			<spp:AcceleratorServiceStatus />
 
-			<!--  加速脚本  -->
-			<spp:ProxyServiceStatus />
-
 			<!--  加速日志  -->
 			<spp:ProxyLog Margin="5,0" />
 
 			<!--  流量统计  -->
 			<spp:ProxyChartView Margin="5,0" />
 
-			<!--  游戏加速  -->
-			<spp:GameAcceleratorTabView x:Name="GameAccTabView" />
-
 			<!--  网络检测  -->
 			<spp:NetworkCheck DataContext="{Binding NetworkCheckControlViewModel}" />
 
 			<TabItem Content="dummy_tab_for_transisit_animation" />
 		</Carousel>
-
-		<!--  Side tab of paid game speed up  -->
-		<StackPanel
-			Grid.ColumnSpan="2"
-			VerticalAlignment="Center"
-			IsVisible="{Binding #GameAccTab.IsSelected}"
-			Orientation="Horizontal"
-			Spacing="8">
-
-			<i:Interaction.Behaviors>
-				<spp:AdaptiveBehavior SourceControl="{Binding $parent[TopLevel]}">
-					<ir:AdaptiveClassSetter
-						MinWidth="0"
-						MaxWidth="{StaticResource AdaptiveWidth}"
-						ClassName="small" />
-					<ir:AdaptiveClassSetter
-						MinWidth="{StaticResource AdaptiveWidth}"
-						MaxWidth="Infinity"
-						ClassName="wide" />
-				</spp:AdaptiveBehavior>
-			</i:Interaction.Behaviors>
-			<Border
-				Padding="10,4"
-				VerticalAlignment="Center"
-				Background="{DynamicResource SystemFillColorCautionBackgroundBrush}"
-				BorderBrush="{DynamicResource SystemFillColorCautionBrush}"
-				BorderThickness="1"
-				CornerRadius="12"
-				IsVisible="{Binding Source={x:Static s:GameAcceleratorService.Current}, Path=VipEndTimeString, Converter={StaticResource IsNullConverter}, ConverterParameter=invert}">
-				<TextBlock
-					VerticalAlignment="Center"
-					FontSize="12"
-					FontWeight="Medium"
-					Foreground="{DynamicResource SystemFillColorCautionBrush}"
-					Text="{Binding Source={x:Static s:GameAcceleratorService.Current}, Path=VipEndTimeString}" />
-			</Border>
-			<Button
-				Padding="7,5"
-				Command="{Binding OpenBrowserCommand, Source={x:Static spp:App.Instance}}"
-				CommandParameter="https://steampp.net/customer/service"
-				Cursor="Hand"
-				Theme="{StaticResource TransparentButton}"
-				ToolTip.Tip="{x:Static spp:Strings.L10nAccel_057}">
-				<ui:FAFontIcon FontSize="18" Glyph="&#xE95B;" />
-			</Button>
-			<Button
-				Padding="11,5"
-				Classes="accent"
-				Click="OpenGameLibraryButton_Click"
-				ToolTip.Tip="{x:Static spp:Strings.GameAccelerator_AddGame}">
-				<StackPanel Orientation="Horizontal" Spacing="6">
-					<ui:FASymbolIcon FontSize="14" Symbol="Add" />
-					<TextBlock
-						VerticalAlignment="Center"
-						FontWeight="SemiBold"
-						Text="{x:Static spp:Strings.GameAccelerator_AddGame}" />
-				</StackPanel>
-			</Button>
-		</StackPanel>
 
 		<!--  Side tab after speed up  -->
 		<StackPanel
@@ -680,15 +529,6 @@
 						ClassName="wide" />
 				</spp:AdaptiveBehavior>
 			</i:Interaction.Behaviors>
-			<StackPanel.IsVisible>
-				<MultiBinding Converter="{x:Static BoolConverters.And}">
-					<CompiledBindingExtension
-						Mode="OneWay"
-						Path="ProxyStatus"
-						Source="{x:Static s:ProxyService.Current}" />
-					<Binding Path="!#GameAccTab.IsSelected" />
-				</MultiBinding>
-			</StackPanel.IsVisible>
 			<StackPanel.Styles>
 				<Style Selector="TextBlock">
 					<Setter Property="VerticalAlignment" Value="Center" />
@@ -722,20 +562,8 @@
 			<TextBlock Text="{x:Static spp:Strings.CommunityFix_ProxyMode}" />
 			<TextBlock
 				Text="{Binding Source={x:Static ms:ProxySettings.ProxyMode}, Path=Value, Mode=OneWay, Converter={StaticResource EnumLocalizationNameConverter}}" />
-
-			<TextBlock Text="{x:Static spp:Strings.CommunityFix_EnableScriptService}" />
-			<TextBlock
-				Text="{Binding Source={x:Static s:ProxyService.Current}, Path=IsEnableScript, Converter={StaticResource StringFormatConverter}}" />
 		</StackPanel>
 
-		<spp:AdControl
-			Grid.Row="2"
-			Grid.Column="1"
-			Width="165"
-			Height="390"
-			Margin="0,10,0,0"
-			VerticalAlignment="Top"
-			Standard="Vertical" />
 		<spp:ProxyStartingAnimation
 			x:Name="ProxyStartingAnimation"
 			Grid.Row="2"
