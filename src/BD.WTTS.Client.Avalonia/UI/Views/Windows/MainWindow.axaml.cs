@@ -32,8 +32,6 @@ public sealed partial class MainWindow : ReactiveAppWindow<MainWindowViewModel>
 
     }
 
-    static DateTime lastOpenedTime;
-
     internal bool SetStartDefaultPageName()
     {
         if (NavigationService.Instance.CurrnetPage != null)
@@ -57,24 +55,22 @@ public sealed partial class MainWindow : ReactiveAppWindow<MainWindowViewModel>
                 pageType = page.PageType;
             }
         }
-        INavigationService.Instance.Navigate(pageType ?? typeof(HomePage));
+        // 没有配置默认页（或配置指向已删除的页面）时，落到第一个可用的功能页，
+        // 也就是加速页；不再有独立的欢迎页。
+        pageType ??= mw2.TabItems.OfType<MenuTabItemViewModel>()
+                        .FirstOrDefault(x => x.PageType != null)?.PageType;
+        if (pageType == null)
+            return false;
+        INavigationService.Instance.Navigate(pageType);
         return true;
     }
 
-    protected override async void OnOpened(EventArgs e)
+    protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
         if (AppSplashScreen.IsInitialized)
         {
             SetStartDefaultPageName();
-        }
-        if (lastOpenedTime == default ||
-            (DateTime.Now - lastOpenedTime) > TimeSpan.FromMinutes(30))
-        {
-            lastOpenedTime = DateTime.Now;
-            await IViewModelManager.Instance.Get<HomePageViewModel>().GetServerContent();
-            await AdvertiseService.Current.RefrshAdvertiseAsync();
-            await NoticeService.Current.GetNewsAsync();
         }
         try // 在主窗口显示时调用此函数检查是否需要显示新版本通知窗口
         {
@@ -154,15 +150,9 @@ public sealed class AppSplashScreen : IApplicationSplashScreen
                     mainWindow.ThrowIsNull();
 
 #pragma warning disable SA1114 // Parameter list should follow declaration
-                    IViewModelManager.Instance.InitViewModels(new TabItemViewModel[]
-                    {
-                        new MenuTabItemViewModel("Welcome")
-                        {
-                           PageType = typeof(HomePage),
-                           IsResourceGet = true,
-                           IconKey = "avares://BD.WTTS.Client.Avalonia/UI/Assets/Icons/home.ico",
-                        },
-                    },
+                    // 只有加速页一个功能页，且它由加速模块注册；这里不再有欢迎/主页。
+                    IViewModelManager.Instance.InitViewModels(
+                    Array.Empty<TabItemViewModel>(),
                     ImmutableArray.Create<TabItemViewModel>(
 #if DEBUG
                     new MenuTabItemViewModel("Debug")

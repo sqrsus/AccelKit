@@ -22,7 +22,6 @@
 	Description="{x:Static spp:Strings.L10nAccel_076}"
 	OpenPaneLength="335"
 	ScrollViewer.VerticalScrollBarVisibility="Disabled"
-	Subtitle="{Binding Author, Source={x:Static s:Plugin.Instance}, Mode=OneWay, Converter={StaticResource StringFormatConverter}, ConverterParameter=Plugin_Author}"
 	mc:Ignorable="d">
 	<spp:PageBase.Styles>
 		<Style Selector="Button.operationBusy">
@@ -108,15 +107,6 @@
 				</Border>
 			</Grid>
 
-			<Separator
-				Height="18"
-				Margin="5,0"
-				VerticalAlignment="Center"
-				Background="{DynamicResource ButtonBorderBrush}"
-				Classes="Vertical"
-				DockPanel.Dock="Right"
-				IsHitTestVisible="False" />
-
 			<Button
 				Padding="8,4"
 				Command="{Binding RefreshCommand}"
@@ -163,53 +153,6 @@
 				</Panel>
 			</ToggleButton>
 
-			<DropDownButton
-				Padding="8"
-				HorizontalContentAlignment="Center"
-				VerticalContentAlignment="Center"
-				Content="{StaticResource More}"
-				FontFamily="{StaticResource SymbolThemeFontFamily}"
-				FontSize="20"
-				Theme="{StaticResource TransparentButton}">
-				<DropDownButton.Flyout>
-					<ui:FAMenuFlyout Placement="BottomEdgeAlignedRight">
-						<!--<ui:FAMenuFlyoutSubItem ItemsSource="{Binding Source={x:Static ms:ProxySettings.ProxyModes}, Path=., Mode=OneWay}" Text="加速模式">
-                            <ui:FAMenuFlyoutSubItem.ItemTemplate>
-                                <DataTemplate>
-                                    <ui:FARadioMenuFlyoutItem GroupName="ProxyMode" Text="{Binding}" />
-                                </DataTemplate>
-                            </ui:FAMenuFlyoutSubItem.ItemTemplate>
-                        </ui:FAMenuFlyoutSubItem>-->
-						<!--<ui:FAMenuFlyoutItem Text="{x:Static spp:Strings.Settings_Plugin}" />-->
-						<!--<ui:FAMenuFlyoutSeparator />-->
-						<!--<ui:FAMenuFlyoutItem Text="安装证书" />
-                        <ui:FAMenuFlyoutItem Text="移除证书" />
-                        <ui:FAMenuFlyoutItem Text="打开证书文件夹" />
-                        <ui:FAMenuFlyoutSeparator />
-                        <ui:FAMenuFlyoutItem Text="编辑 hosts 文件" />
-                        <ui:FAMenuFlyoutItem Text="重置 hosts 文件" />
-                        <ui:FAMenuFlyoutItem Text="打开 hosts 文件夹" />
-                        <ui:FAMenuFlyoutSeparator />-->
-						<ui:FAMenuFlyoutItem IsEnabled="False">
-							<ui:FAMenuFlyoutItem.Text>
-								<MultiBinding StringFormat="{}{0}{1}">
-									<CompiledBindingExtension
-										Mode="OneWay"
-										Path="."
-										Source="{x:Static spp:Strings.Plugin_Version}" />
-									<CompiledBindingExtension
-										Mode="OneWay"
-										Path="Version"
-										Source="{x:Static s:Plugin.Instance}" />
-								</MultiBinding>
-							</ui:FAMenuFlyoutItem.Text>
-						</ui:FAMenuFlyoutItem>
-						<!--<ui:FAMenuFlyoutItem Text="{x:Static spp:Strings.ViewInStore}" />
-                        <ui:FAMenuFlyoutItem Text="{x:Static spp:Strings.UseHelp}" />
-                        <ui:FAMenuFlyoutItem Text="{x:Static spp:Strings.AboutThisPlugin}" />-->
-					</ui:FAMenuFlyout>
-				</DropDownButton.Flyout>
-			</DropDownButton>
 		</StackPanel>
 	</spp:PageBase.ActionContent>
 	<spp:PageBase.PaneContent>
