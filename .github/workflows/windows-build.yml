@@ -6,6 +6,11 @@ on:
       - main
       - feature/accelkit-accelerator-only
   workflow_dispatch:
+    inputs:
+      single_file:
+        description: '主程序打包为单文件（体积最小）。若启动异常，设为 false 退回多文件布局'
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -15,6 +20,13 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
   TFM: net11.0-windows10.0.19041.0
+  # 卫星资源只保留 英 / 简体 / 繁体。默认会带 13 种语言的 resources.dll
+  # （ASP.NET Core 与 BCL 各一套，合计十几 MB）。%3B 是 MSBuild 命令行里分号的
+  # 转义写法，直接写 ";" 会被切分成多个 -p: 属性导致 MSB1001。
+  SATELLITES: en%3Bzh-Hans%3Bzh-Hant
+  # 产物体积软目标（MB）。超出只输出告警 + 写 summary，不让构建失败，
+  # 避免把"体积回归"和"构建失败"混在一起。
+  SIZE_BUDGET_MB: '100'
 
 jobs:
   build-win-x64:
@@ -29,10 +41,16 @@ jobs:
           submodules: recursive
           fetch-depth: 1
 
+      # cache 只影响还原耗时，不影响产物内容；key 由下面几个文件的内容哈希决定
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 11.0.100
+          cache: true
+          cache-dependency-path: |
+            global.json
+            NuGet.Config
+            src/Directory.Packages.props
 
       - name: Show SDK info
         run: dotnet --info
@@ -53,20 +71,63 @@ jobs:
             Write-Host ("{0,-58} => {1}" -f $name, $tfms)
           }
 
+      # 解析打包形态：workflow_dispatch 可显式关掉单文件，push 时默认单文件
+      - name: Resolve build profile
+        shell: pwsh
+        run: |
+          $sf = if ("${{ github.event.inputs.single_file }}" -eq 'false') { 'false' } else { 'true' }
+          "SINGLE_FILE=$sf" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          Write-Host "single-file = $sf"
+
       # 主程序：自包含。Windows 专用 TFM 决定 WINDOWS 常量是否定义，
       # 进而决定 WinDivert / hosts / 平台原生实现是否参与编译。
+      #
+      # 体积相关开关说明：
+      #   PublishSingleFile + EnableCompressionInSingleFile
+      #       —— 把托管程序集与运行时打进一个 exe 并逐项 deflate，是当前唯一
+      #          不依赖裁剪的大幅减重手段（实测单文件压缩比约 55%~65%）。
+      #   IncludeNativeLibrariesForSelfExtract=true
+      #       —— 原生库（libSkiaSharp / av_libGLESv2 / e_sqlite3）也进包并压缩，
+      #          首次启动解压到 %TEMP%\.net\AccelKit\*，之后复用。
+      #          不加这条原生库会以散文件形式留在 dist/app，体积几乎不减。
+      #   PublishReadyToRun=false
+      #       —— csproj 在 Release/win-* 下默认 true，R2R 会让二进制显著变大；
+      #          这里显式关掉，代价是冷启动慢几十毫秒。
+      #   SatelliteResourceLanguages
+      #       —— 见 env.SATELLITES，砍掉 10 种语言的附属资源程序集。
+      #   DebugType/GenerateDocumentationFile
+      #       —— 保证不把 pdb / xml 文档带进产物（csproj 已设，这里兜底）。
       - name: Publish main app
         shell: pwsh
         run: |
-          dotnet publish src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj `
-            -c Release `
-            -f $env:TFM `
-            -r win-x64 `
-            --self-contained true `
-            -p:WttsDesktopTargetFrameworks=$env:TFM `
-            -p:PublishReadyToRun=false `
-            --nologo -v m `
-            -o dist/app
+          $ErrorActionPreference = 'Stop'
+          $a = @(
+            'publish'
+            'src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj'
+            '-c', 'Release'
+            '-f', $env:TFM
+            '-r', 'win-x64'
+            '--self-contained', 'true'
+            "-p:WttsDesktopTargetFrameworks=$env:TFM"
+            '-p:PublishReadyToRun=false'
+            '-p:DebugType=None'
+            '-p:DebugSymbols=false'
+            '-p:GenerateDocumentationFile=false'
+            "-p:SatelliteResourceLanguages=$env:SATELLITES"
+            '--nologo'
+            '-v', 'm'
+            '-o', 'dist/app'
+          )
+          if ($env:SINGLE_FILE -ne 'false') {
+            $a += @(
+              '-p:PublishSingleFile=true'
+              '-p:IncludeNativeLibrariesForSelfExtract=true'
+              '-p:EnableCompressionInSingleFile=true'
+            )
+          }
+          Write-Host "dotnet $($a -join ' ')"
+          & dotnet @a
+          if ($LASTEXITCODE -ne 0) { throw "主程序发布失败，exit=$LASTEXITCODE" }
 
       # Release 下主程序不引用插件工程，插件需单独编译后放入 modules/Accelerator
       - name: Build accelerator plugin
@@ -76,10 +137,17 @@ jobs:
             -c Release `
             -f $env:TFM `
             -p:WttsDesktopTargetFrameworks=$env:TFM `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:GenerateDocumentationFile=false `
             --nologo -v m
 
       # 子进程工程导入 TFM_NETX.props，用复数 TargetFrameworks=net11.0（单值但仍处于交叉编译模式），
-      # 发布必须显式 -f net11.0，否则 NETSDK1129；WINDOWS 常量由 IsOSPlatform 决定，与 TFM 无关
+      # 发布必须显式 -f net11.0，否则 NETSDK1129；WINDOWS 常量由 IsOSPlatform 决定，与 TFM 无关。
+      #
+      # 这里必须始终单文件：上游 PluginsCore 会把 modules/Accelerator 下的 *.dll 全部加载进主进程，
+      # 所以只允许拷贝一个 exe 过去。IncludeNativeLibrariesForSelfExtract 让原生库也进包，
+      # 否则 e_sqlite3 / WinDivert 等会以散文件留在 dist/sub 而不会被拷走（运行期加载失败）。
       - name: Publish accelerator subprocess
         id: subpub
         continue-on-error: true
@@ -92,7 +160,13 @@ jobs:
             -r win-x64 `
             --self-contained true `
             -p:WttsPublishReverseProxySingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
             -p:PublishReadyToRun=false `
+            -p:DebugType=None `
+            -p:DebugSymbols=false `
+            -p:GenerateDocumentationFile=false `
+            "-p:SatelliteResourceLanguages=$env:SATELLITES" `
             --nologo -v m `
             -o dist/sub 2>&1 | Tee-Object -FilePath dist/subpub.log
           Write-Output "publish exit = $LASTEXITCODE"
@@ -127,6 +201,12 @@ jobs:
           Copy-Item $dll.FullName $mod -Force
           Write-Host "plugin  <- $($dll.FullName)"
 
+          # 单文件没打全时 dist/sub 会残留散落的 dll，拷走的 exe 必然缺依赖 → 直接失败，不要产出坏包
+          $loose = Get-ChildItem -Path 'dist/sub' -Filter '*.dll' -File -ErrorAction SilentlyContinue
+          if ($loose) {
+            throw "子进程未打成单文件，dist/sub 仍有 $($loose.Count) 个 .dll（首个：$($loose[0].Name)）"
+          }
+
           $exe = Join-Path $PWD 'dist/sub/AccelKit.Accelerator.exe'
           if (-not (Test-Path $exe)) { throw '未找到子进程：AccelKit.Accelerator.exe' }
           Copy-Item $exe $mod -Force
@@ -135,9 +215,52 @@ jobs:
           Get-ChildItem -Recurse 'dist/app' | ForEach-Object { $_.FullName.Replace($PWD.Path + '\', '') } |
             Sort-Object | Out-File -Encoding utf8 'dist/layout.txt'
 
+      # 兜底清理：即使某个工程漏设 DebugType，也不把 pdb / xml 文档 / linker 中间文件带进产物
+      - name: Prune publish leftovers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $patterns = @('*.pdb', '*.xml', '*.lib', '*.exp', '*.winmd', '*.iobj', '*.ipdb')
+          $removed = 0
+          $bytes = 0
+          foreach ($p in $patterns) {
+            Get-ChildItem -Path 'dist/app' -Recurse -File -Filter $p -ErrorAction SilentlyContinue | ForEach-Object {
+              $bytes += $_.Length
+              $removed++
+              Remove-Item $_.FullName -Force
+            }
+          }
+          Write-Host ("pruned {0} files, {1:N2} MB" -f $removed, ($bytes / 1MB))
+
+      - name: Size report
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $root = (Resolve-Path 'dist/app').Path
+          $files = Get-ChildItem -Recurse -File $root
+          $totalMb = ($files | Measure-Object Length -Sum).Sum / 1MB
+
+          $rows = $files | Sort-Object Length -Descending | Select-Object -First 12
+          $md = @('### 产物体积明细', '', '| 文件 | 大小 (MB) |', '|---|---|')
+          foreach ($f in $rows) {
+            $rel = $f.FullName.Substring($root.Length + 1).Replace('\', '/')
+            $md += ('| `{0}` | {1:N1} |' -f $rel, ($f.Length / 1MB))
+          }
+          $md += ''
+          $md += ('合计 **{0:N1} MB** / {1} 个文件（单文件模式：{2}）' -f $totalMb, $files.Count, ($env:SINGLE_FILE -ne 'false'))
+
+          $md | Out-File -Encoding utf8 'dist/size-report.md'
+          $md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          Write-Host ($md -join "`n")
+
+          if ($totalMb -gt [double]$env:SIZE_BUDGET_MB) {
+            Write-Host ("::warning title=产物体积超出软目标::当前 {0:N1} MB > 目标 {1} MB，请检查是否新增了大依赖" -f $totalMb, $env:SIZE_BUDGET_MB)
+          }
+
       - name: Write run guide
         shell: pwsh
         run: |
+          $mode = if ($env:SINGLE_FILE -ne 'false') { '主程序为单文件（首次启动会解压原生库到 %TEMP%\.net\AccelKit，之后复用）' } else { '主程序为多文件布局（便于替换单个 dll 排查问题）' }
           $lines = @(
             'AccelKit — Windows x64 测试包',
             '',
@@ -153,6 +276,8 @@ jobs:
             '',
             '本次构建说明',
             '  - 构建于 GitHub Actions windows-latest，TFM net11.0-windows10.0.19041.0，自包含，无需安装 .NET 运行时',
+            "  - $mode",
+            '  - 已关闭 ReadyToRun、已裁剪到仅 英/简/繁 三种卫星资源，用于压缩体积',
             '  - 保留的加速模式：Hosts / DNS 拦截 / PAC / 系统代理',
             '  - 证书体系已移除，HTTPS 走 SNI 透传（不终结 TLS），不再需要安装根证书',
             '  - 规则集已内置（10 组 / 62 条），不再从服务端拉取',
@@ -164,26 +289,40 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $singleFile = $env:SINGLE_FILE -ne 'false'
+
           $required = @(
             'dist/app/AccelKit.exe',
-            'dist/app/AccelKit.dll',
             'dist/app/modules/Accelerator/BD.WTTS.Client.Plugins.Accelerator.dll',
             'dist/app/modules/Accelerator/AccelKit.Accelerator.exe'
           )
+          if (-not $singleFile) { $required += 'dist/app/AccelKit.dll' }
+
           $missing = $required | Where-Object { -not (Test-Path $_) }
           if ($missing) { throw "缺少文件: $($missing -join ', ')" }
 
-          $main = (Get-Item 'dist/app/AccelKit.exe').Length / 1MB
-          $sub = (Get-Item 'dist/app/modules/Accelerator/AccelKit.Accelerator.exe').Length / 1MB
+          $mainExe = Get-Item 'dist/app/AccelKit.exe'
+          if ($singleFile) {
+            # 纯 apphost 只有 ~150 KB，体积小于 20 MB 说明托管程序集没打进包
+            if (Test-Path 'dist/app/AccelKit.dll') { throw '单文件模式下不应再出现 AccelKit.dll' }
+            if ($mainExe.Length -lt 20MB) { throw ("单文件体积异常：AccelKit.exe 仅 {0:N1} MB" -f ($mainExe.Length / 1MB)) }
+          }
+
+          $subExe = Get-Item 'dist/app/modules/Accelerator/AccelKit.Accelerator.exe'
+          if ($subExe.Length -lt 5MB) { throw ("子进程体积异常：{0:N1} MB" -f ($subExe.Length / 1MB)) }
+
           $total = (Get-ChildItem -Recurse 'dist/app' | Measure-Object Length -Sum).Sum / 1MB
-          Write-Host ("AccelKit.exe    : {0:N1} MB" -f $main)
-          Write-Host ("Accelerator.exe : {0:N1} MB" -f $sub)
+          Write-Host ("AccelKit.exe    : {0:N1} MB" -f ($mainExe.Length / 1MB))
+          Write-Host ("Accelerator.exe : {0:N1} MB" -f ($subExe.Length / 1MB))
           Write-Host ("总计            : {0:N1} MB" -f $total)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: AccelKit-win-x64
+          # 只传 dist/app：artifact 根目录即运行目录，解压即可跑（体积明细见 job summary）
           path: dist/app
           retention-days: 14
           if-no-files-found: error
+          # 9 = 最高压缩级别，直接降低下载体积；不影响解压后内容
+          compression-level: 9
