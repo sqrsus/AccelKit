@@ -20,9 +20,11 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
   DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
   TFM: net11.0-windows10.0.19041.0
-  # 产物体积软目标（MB）。超出只告警 + 写 summary，不让构建失败，
+  # 产物体积软目标（MB），衡量的是最终可下载的 zip（Release 附件 / artifact 等价物）。
+  # 不能用解压后的目录体积当指标：单文件 exe 内部已是 deflate 包，目录体积虚高且基本恒定，
+  # 拿它和固定值比会每次都误报。超出只告警 + 写 summary，不让构建失败，
   # 避免把"体积回归"和"构建失败"混在一起。
-  SIZE_BUDGET_MB: '130'
+  SIZE_BUDGET_MB: '128'
 
 jobs:
   build-win-x64:
@@ -270,10 +272,6 @@ jobs:
           $md | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
           Write-Host ($md -join "`n")
 
-          if ($totalMb -gt [double]$env:SIZE_BUDGET_MB) {
-            Write-Host ("::warning title=产物体积超出软目标::当前 {0:N1} MB > 目标 {1} MB，请检查是否新增了大依赖" -f $totalMb, $env:SIZE_BUDGET_MB)
-          }
-
       - name: Write run guide
         shell: pwsh
         run: |
@@ -374,8 +372,19 @@ jobs:
 
           $f = Get-Item $zip
           $raw = (Get-ChildItem -Recurse -File 'dist/app' | Measure-Object Length -Sum).Sum / 1MB
-          Write-Host ("zip = {0:N1} MB（原始 {1:N1} MB，压缩率 {2:P0}）" -f ($f.Length / 1MB), $raw, (1 - $f.Length / ($raw * 1MB)))
+          $zipMb = $f.Length / 1MB
+          Write-Host ("zip = {0:N1} MB（解压后 {1:N1} MB，压缩率 {2:P0}）" -f $zipMb, $raw, (1 - ($zipMb / $raw)))
           ("RELEASE_ASSET={0}" -f $f.Name) | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+          # 体积预算按最终可下载的 zip 判定（这才是用户实际拿到的体积）
+          $budget = [double]$env:SIZE_BUDGET_MB
+          $mark = if ($zipMb -gt $budget) { '⚠️' } else { '✅' }
+          $line = ('{0} 最终 zip **{1:N1} MB** / 预算 {2} MB' -f $mark, $zipMb, $budget)
+          Write-Host $line
+          $line | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          if ($zipMb -gt $budget) {
+            Write-Host ("::warning title=产物体积超出软目标::最终 zip {0:N1} MB > 目标 {1} MB，请检查是否新增了大依赖" -f $zipMb, $budget)
+          }
 
       # 滚动 tag "latest"：每次构建删掉重建，保证 tag 指向当次提交、notes 始终是最新的。
       # 多行 notes 走 --notes-file，避免把换行塞进命令行参数（Windows 上会被截断/乱码）。
