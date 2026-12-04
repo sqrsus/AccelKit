@@ -46,7 +46,6 @@ partial class ProxyService
         ushort proxyPort = ProxySettings.SystemProxyPortId.Value == 0 ? ProxySettings.SystemProxyPortId.Default : ProxySettings.SystemProxyPortId.Value;
         string? proxyIp = ProxySettings.SystemProxyIp.Value;
         proxyMode = defaultProxyMode;
-        bool enableHttpProxyToHttps = ProxySettings.EnableHttpProxyToHttps.Value;
         bool twoLevelAgentEnable = ProxySettings.TwoLevelAgentEnable.Value;
         ExternalProxyType twoLevelAgentProxyType = ProxySettings.TwoLevelAgentProxyType.Value;
         if (!twoLevelAgentProxyType.IsDefined())
@@ -173,7 +172,7 @@ partial class ProxyService
 
         ReverseProxySettings reverseProxySettings = new(proxyDomains,
             proxyPort, proxyIp, proxyMode,
-            enableHttpProxyToHttps, twoLevelAgentEnable, twoLevelAgentProxyType,
+            twoLevelAgentEnable, twoLevelAgentProxyType,
             twoLevelAgentIp, twoLevelAgentPortId, twoLevelAgentUserName, twoLevelAgentPassword, proxyDNS,
             isSupportIpv6, proxyToken, sniFragmentHosts);
         var startProxyResult = await reverseProxyService.StartProxyAsync(Serializable.SMP2(reverseProxySettings));
@@ -242,9 +241,8 @@ partial class ProxyService
         }
         else
         {
-            var ports = proxyMode == ProxyMode.Hosts
-                    ? (enableHttpProxyToHttps ? "443、80" : "443")
-                    : proxyPort.ToString();
+            // Hosts 模式仅在 443 上做 SNI 透传，不再监听 80
+            var ports = proxyMode == ProxyMode.Hosts ? "443" : proxyPort.ToString();
             if (startProxyResult.Code == StartProxyResultCode.BindPortError)
             {
                 if (!string.IsNullOrWhiteSpace(Plugin.Instance.SubProcessPath))

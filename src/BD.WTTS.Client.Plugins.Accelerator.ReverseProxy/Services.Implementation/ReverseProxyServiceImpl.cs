@@ -31,9 +31,6 @@ abstract class ReverseProxyServiceImpl : IReverseProxySettings
     /// <inheritdoc cref="IReverseProxyService.ProxyMode"/>
     public ProxyMode ProxyMode { get; set; }
 
-    /// <inheritdoc cref="IReverseProxyService.EnableHttpProxyToHttps"/>
-    public bool EnableHttpProxyToHttps { get; set; }
-
     // TwoLevelAgent(二级代理)
 
     public bool TwoLevelAgentEnable { get; set; }

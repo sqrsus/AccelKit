@@ -26,7 +26,6 @@ public sealed class ProxySettingsWindowViewModel : WindowViewModel
             ProxySettings.ProxyMasterDns.Reset(save: false);
             ProxySettings.SystemProxyPortId.Reset(save: false);
             ProxySettings.ProgramStartupRunProxy.Reset(save: false);
-            ProxySettings.EnableHttpProxyToHttps.Reset(save: false);
         }
 
         Toast.Show(ToastIcon.Success, Strings.L10nAccel_145);

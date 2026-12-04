@@ -1,3 +1,4 @@
+using BD.WTTS.Helpers;
 using STUN.Enums;
 using STUN.StunResult;
 using System.Reactive;
@@ -128,17 +129,11 @@ public partial class NetworkCheckControlViewModel : ViewModelBase
 
         IPv6CheckCommand = ReactiveCommand.CreateFromTask(async () =>
         {
-            var result = await IMicroServiceClient.Instance.Accelerate.GetMyIP(ipV6: true);
-            if (result.IsSuccess)
-            {
-                IsSupportIPv6 = true;
-                IPv6Address = result.Content ?? string.Empty;
-            }
-            else
-            {
-                IsSupportIPv6 = false;
-                IPv6Address = string.Empty;
-            }
+            // 规则集内置化后不再向服务端查询本机出口 IPv6 地址，
+            // 改为本地探测：存在全局 IPv6 单播地址且能连通公网 IPv6 目标才算支持
+            var probe = await Ipv6SupportProbe.ProbeAsync();
+            IsSupportIPv6 = probe.Supported;
+            IPv6Address = probe.Supported ? probe.Address ?? string.Empty : string.Empty;
         });
         isIPv6Checking = IPv6CheckCommand
             .IsExecuting

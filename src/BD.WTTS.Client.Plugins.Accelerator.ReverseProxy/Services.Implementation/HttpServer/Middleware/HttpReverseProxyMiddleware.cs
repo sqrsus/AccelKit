@@ -114,7 +114,9 @@ Actual value was {actualValue}.
 
         if (domainConfig.Response == null)
         {
-            if (reverseProxyConfig.Service.EnableHttpProxyToHttps && context.Request.Scheme == Uri.UriSchemeHttp)
+            // 加速规则的目标端口均为 443，明文 HTTP 请求必须升级为 HTTPS 才能命中上游；
+            // Hosts 模式的 80 监听已移除，此处仅覆盖 System / PAC 模式的明文入口
+            if (context.Request.Scheme == Uri.UriSchemeHttp)
             {
                 context.Response.Redirect(Uri.UriSchemeHttps + "://" + context.Request.Host.Host + context.Request.RawUrl());
                 return;

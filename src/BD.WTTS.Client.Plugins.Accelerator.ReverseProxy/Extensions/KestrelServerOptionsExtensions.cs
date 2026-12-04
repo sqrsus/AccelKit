@@ -89,22 +89,6 @@ public static class KestrelServerOptionsExtensions
 #endif
 
     /// <summary>
-    /// 监听 HTTP 反向代理
-    /// </summary>
-    /// <param name="options"></param>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void ListenHttpReverseProxy(this KestrelServerOptions options)
-    {
-        var httpPort = IReverseProxyConfig.HttpPort;
-        options.Listen(IReverseProxyService.Constants.Instance.ProxyIp, httpPort);
-
-        var logger = options.GetLogger();
-        logger.LogInformation(
-            "Listened http://{ProxyIp}:{httpPort}, HTTP reverse proxy service startup completed.",
-            IReverseProxyService.Constants.Instance.ProxyIp, httpPort);
-    }
-
-    /// <summary>
     /// 监听 HTTPS 反向代理
     /// </summary>
     /// <param name="options"></param>

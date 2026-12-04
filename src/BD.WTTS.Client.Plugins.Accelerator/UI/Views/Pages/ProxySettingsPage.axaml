@@ -58,13 +58,6 @@
             </ui:FASettingsExpanderItem>
 
             <ui:FASettingsExpanderItem>
-                <TextBlock Text="{x:Static spp:Strings.CommunityFix_EnableHttpProxyToHttps}" />
-                <ui:FASettingsExpanderItem.Footer>
-                    <ToggleSwitch Classes="LeftContent" IsChecked="{Binding Source={x:Static ms:ProxySettings.EnableHttpProxyToHttps}, Path=Value, Mode=TwoWay}" />
-                </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-
-            <ui:FASettingsExpanderItem>
                 <TextBlock Text="{x:Static spp:Strings.L10nAccel_065}" />
                 <ui:FASettingsExpanderItem.Footer>
                     <ToggleSwitch Classes="LeftContent" IsChecked="{Binding Source={x:Static ms:ProxySettings.ProxyBeforeDNSCheck}, Path=Value, Mode=TwoWay}" />

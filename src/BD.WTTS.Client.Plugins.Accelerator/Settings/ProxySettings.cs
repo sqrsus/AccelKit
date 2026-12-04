@@ -75,12 +75,6 @@ public sealed partial class ProxySettings_ : IProxySettings, ISettings, ISetting
     [MPKey(4), MP2Key(4), JsonPropertyOrder(4)]
     public string? ProxyMasterDns { get; set; } = IProxySettings.DefaultProxyMasterDns;
 
-    /// <summary>
-    /// 启用 Http 链接转发到 Https
-    /// </summary>
-    [MPKey(5), MP2Key(5), JsonPropertyOrder(5), JsonPropertyName("EnableHttpProxyToHttps2")]
-    public bool EnableHttpProxyToHttps { get; set; } = IProxySettings.DefaultEnableHttpProxyToHttps;
-
     #endregion
 
     #region 二级代理设置
@@ -88,37 +82,37 @@ public sealed partial class ProxySettings_ : IProxySettings, ISettings, ISetting
     /// <summary>
     /// TwoLevelAgent Enable
     /// </summary>
-    [MPKey(6), MP2Key(6), JsonPropertyOrder(6)]
+    [MPKey(5), MP2Key(5), JsonPropertyOrder(5)]
     public bool TwoLevelAgentEnable { get; set; } = IProxySettings.DefaultTwoLevelAgentEnable;
 
     /// <summary>
     /// TwoLevelAgent ProxyType
     /// </summary>
-    [MPKey(7), MP2Key(7), JsonPropertyOrder(7)]
+    [MPKey(6), MP2Key(6), JsonPropertyOrder(6)]
     public ExternalProxyType TwoLevelAgentProxyType { get; set; } = IProxySettings.DefaultTwoLevelAgentProxyType;
 
     /// <summary>
     /// 二级代理 IP
     /// </summary>
-    [MPKey(8), MP2Key(8), JsonPropertyOrder(8)]
+    [MPKey(7), MP2Key(7), JsonPropertyOrder(7)]
     public string? TwoLevelAgentIp { get; set; } = IProxySettings.DefaultTwoLevelAgentIp;
 
     /// <summary>
     /// 二级代理 监听端口
     /// </summary>
-    [MPKey(9), MP2Key(9), JsonPropertyOrder(9)]
+    [MPKey(8), MP2Key(8), JsonPropertyOrder(8)]
     public ushort TwoLevelAgentPortId { get; set; } = IProxySettings.DefaultTwoLevelAgentPortId;
 
     /// <summary>
     /// TwoLevelAgent UserName
     /// </summary>
-    [MPKey(10), MP2Key(10), JsonPropertyOrder(10)]
+    [MPKey(9), MP2Key(9), JsonPropertyOrder(9)]
     public string? TwoLevelAgentUserName { get; set; } = IProxySettings.DefaultTwoLevelAgentUserName;
 
     /// <summary>
     /// TwoLevelAgent Password
     /// </summary>
-    [MPKey(11), MP2Key(11), JsonPropertyOrder(11)]
+    [MPKey(10), MP2Key(10), JsonPropertyOrder(10)]
     public string? TwoLevelAgentPassword { get; set; } = IProxySettings.DefaultTwoLevelAgentPassword;
 
     #endregion
@@ -128,7 +122,7 @@ public sealed partial class ProxySettings_ : IProxySettings, ISettings, ISetting
     /// <summary>
     /// 当前代理模式
     /// </summary>
-    [MPKey(12), MP2Key(12), JsonPropertyOrder(12)]
+    [MPKey(11), MP2Key(11), JsonPropertyOrder(11)]
     public ProxyMode ProxyMode { get; set; } = IProxySettings.DefaultProxyMode;
 
     #endregion
@@ -136,35 +130,35 @@ public sealed partial class ProxySettings_ : IProxySettings, ISettings, ISetting
     /// <summary>
     /// 启用 DNS over HTTPS
     /// </summary>
-    [MPKey(13), MP2Key(13), JsonPropertyOrder(13)]
+    [MPKey(12), MP2Key(12), JsonPropertyOrder(12)]
     public bool UseDoh { get; set; } = IProxySettings.DefaultUseDoh;
 
     /// <summary>
     /// 自定义 DNS over HTTPS 地址
     /// </summary>
-    [MPKey(14), MP2Key(14), JsonPropertyOrder(14)]
+    [MPKey(13), MP2Key(13), JsonPropertyOrder(13)]
     public string? CustomDohAddres2 { get; set; } = IProxySettings.DefaultCustomDohAddres2;
 
     /// <summary>
     /// 加速页面 Tab 选项卡选中下标
     /// </summary>
-    [MPKey(15), MP2Key(15), JsonPropertyOrder(15)]
+    [MPKey(14), MP2Key(14), JsonPropertyOrder(14)]
     public int AcceleratorTabsSelectedIndex { get; set; } = IProxySettings.DefaultAcceleratorTabsSelectedIndex;
 
     /// <summary>
     /// 加速后自动唤起 Watt 加速器界面
     /// </summary>
-    [MPKey(16), MP2Key(16), JsonPropertyOrder(16)]
+    [MPKey(15), MP2Key(15), JsonPropertyOrder(15)]
     public bool AutoShowWattAcceleratorWindow { get; set; } = IProxySettings.DefaultAutoShowWattAcceleratorWindow;
 
     /// <summary>
     /// 加速前进行 DNS 可用性检查
     /// </summary>
-    [MPKey(17), MP2Key(17), JsonPropertyOrder(17)]
+    [MPKey(16), MP2Key(16), JsonPropertyOrder(16)]
     public bool ProxyBeforeDNSCheck { get; set; } = IProxySettings.DefaultProxyBeforeDNSCheck;
 
     /// <summary>是否已迁移为混合解析服务器列表。</summary>
-    [MPKey(18), MP2Key(18), JsonPropertyOrder(18)]
+    [MPKey(17), MP2Key(17), JsonPropertyOrder(17)]
     public bool ResolverServersMigrated { get; set; }
 
 }
@@ -202,12 +196,6 @@ public static partial class ProxySettings
     /// </summary>
     public static SettingsProperty<string, ProxySettings_> ProxyMasterDns { get; }
         = new(DefaultProxyMasterDns);
-
-    /// <summary>
-    /// 启用 Http 链接转发到 Https
-    /// </summary>
-    public static SettingsStructProperty<bool, ProxySettings_> EnableHttpProxyToHttps { get; }
-        = new(DefaultEnableHttpProxyToHttps);
 
     #endregion
 

@@ -148,8 +148,6 @@ sealed partial class YarpReverseProxyServiceImpl : ReverseProxyServiceImpl, IRev
                 else
                 {
                     options.ListenHttpsReverseProxy();
-                    if (EnableHttpProxyToHttps)
-                        options.ListenHttpReverseProxy();
                 }
             });
 

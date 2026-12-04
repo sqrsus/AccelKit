@@ -29,7 +29,6 @@
             <TabStripItem Content="{x:Static spp:Strings.Settings_General}" />
             <TabStripItem Content="{x:Static spp:Strings.Settings_UI}" />
             <TabStripItem Content="{x:Static spp:Strings.Settings_Plugin}" />
-            <TabStripItem Content="{x:Static spp:Strings.Settings_Steam}" />
             <TabStripItem Content="{x:Static spp:Strings.About}" />
         </TabStrip>
     </spp:PageBase.TabContent>

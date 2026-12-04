@@ -91,11 +91,6 @@ public partial interface IReverseProxySettings
     /// </summary>
     ProxyMode ProxyMode { get; set; }
 
-    /// <summary>
-    /// 启用 Http 链接转发到 Https
-    /// </summary>
-    bool EnableHttpProxyToHttps { get; set; }
-
     #region TwoLevelAgent(二级代理)
 
     bool TwoLevelAgentEnable { get; set; }
@@ -140,8 +135,6 @@ public readonly partial record struct ReverseProxySettings(
     string? ProxyIp,
     [property:MP2Key(6)]
     ProxyMode ProxyMode,
-    [property:MP2Key(9)]
-    bool EnableHttpProxyToHttps,
     [property:MP2Key(12)]
     bool TwoLevelAgentEnable,
     [property:MP2Key(13)]
@@ -193,7 +186,6 @@ public readonly partial record struct ReverseProxySettings(
         settings.ProxyPort = ProxyPort == default ? ReverseProxyServiceImpl.DefaultProxyPort : ProxyPort;
         settings.ProxyIp = GetProxyIp();
         settings.ProxyMode = ProxyMode;
-        settings.EnableHttpProxyToHttps = EnableHttpProxyToHttps;
         settings.TwoLevelAgentEnable = TwoLevelAgentEnable;
         settings.TwoLevelAgentProxyType = TwoLevelAgentProxyType;
         settings.TwoLevelAgentIp = TwoLevelAgentIp;

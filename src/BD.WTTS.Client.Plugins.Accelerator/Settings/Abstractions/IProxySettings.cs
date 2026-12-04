@@ -47,11 +47,6 @@ public partial interface IProxySettings
     /// </summary>
     string? ProxyMasterDns { get; set; }
 
-    /// <summary>
-    /// 启用 Http 链接转发到 Https
-    /// </summary>
-    bool EnableHttpProxyToHttps { get; set; }
-
     #endregion
 
     #region 二级代理设置
@@ -149,11 +144,6 @@ public partial interface IProxySettings
     /// 代理时使用的解析主DNS的默认值
     /// </summary>
     const string DefaultProxyMasterDns = BD.WTTS.Services.IDnsAnalysisService.DefaultResolverServerList;
-
-    /// <summary>
-    /// 启用 Http 链接转发到 Https 的默认值
-    /// </summary>
-    const bool DefaultEnableHttpProxyToHttps = false;
 
     /// <summary>
     /// TwoLevelAgent Enable的默认值
