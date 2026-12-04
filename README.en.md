@@ -1,87 +1,88 @@
-<h1 align="center">Watt Toolkit 🧰 (Former name Steam++)</h1>
+# AccelKit
 
-<div align="center">
+A desktop proxy tool that keeps **only** the network acceleration capability, derived from
+[Watt Toolkit](https://github.com/BeyondDimension/SteamTools) by aggressive pruning and refactoring.
 
-English | [简体中文](./README.md)
+> This is not an official Watt Toolkit release and is not affiliated with the upstream team.
+> See [NOTICE.md](./NOTICE.md) for the full list of changes.
 
-"Watt Toolkit" is an open source cross-platform multi-purpose game toolkit, most of its features require you to download and install Steam to use it.
+## What it does
 
-![Release Download](https://img.shields.io/github/downloads/BeyondDimension/SteamTools/total?style=flat-square)
-[![Release Version](https://img.shields.io/github/v/release/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/releases/latest)
-[![GitHub license](https://img.shields.io/github/license/BeyondDimension/SteamTools?style=flat-square)](LICENSE)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/stargazers)
-[![GitHub Fork](https://img.shields.io/github/forks/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/network/members)
-![GitHub Repo size](https://img.shields.io/github/repo-size/BeyondDimension/SteamTools?style=flat-square&color=3cb371)
-[![GitHub Repo Languages](https://img.shields.io/github/languages/top/BeyondDimension/SteamTools?style=flat-square)](https://github.com/BeyondDimension/SteamTools/search?l=c%23)
-[![NET 11.0](https://img.shields.io/badge/dotnet-11.0-purple.svg?style=flat-square&color=512bd4)](https://learn.microsoft.com/zh-cn/dotnet/core/whats-new/dotnet-11)
-[![C# 15](https://img.shields.io/badge/c%23-15-brightgreen.svg?style=flat-square&color=6da86a)](https://learn.microsoft.com/zh-cn/dotnet/csharp/whats-new/csharp-15)
-![NativeAOT](https://img.shields.io/badge/NativeAOT-Ready-2E7D32?style=flat-square&color=6da86a)
+A local SNI-passthrough accelerator:
 
+- Listens on port 443, parses the SNI from the TLS ClientHello, picks an upstream endpoint from the
+  built-in ruleset, and forwards the byte stream **without terminating TLS** — no certificates involved
+- Unmatched SNI falls through to a direct connection; matched SNI goes to the rule's IP or domain
+- Optional **ClientHello fragmentation** per rule, to mitigate path blocking based on plaintext SNI matching
+- Four proxy modes: Hosts / DNS interception / PAC / System proxy
 
-[![Kofi](https://img.shields.io/badge/Kofi-RMBGAME-orange.svg?style=flat-square&logo=kofi)](https://ko-fi.com/rmbgame)
-[![Patreon](https://img.shields.io/badge/Patreon-RMBGAME-red.svg?style=flat-square&logo=patreon)](https://www.patreon.com/rmbgame)
+## Differences from upstream
 
-[![Crowdin](https://badges.crowdin.net/steampp/localized.svg)](https://crowdin.com/project/steampp)
-[![Build Status](https://img.shields.io/endpoint.svg?url=https%3A%2F%2Factions-badge.atrox.dev%2FSteamTools-Team%2FSteamTools%2Fbadge%3Fref%3Ddevelop&style=flat-square)](https://actions-badge.atrox.dev/BeyondDimension/SteamTools/goto?ref=develop)
-[![GitHub Star](https://img.shields.io/github/stars/BeyondDimension/SteamTools.svg?logo=github)](https://github.com/BeyondDimension/SteamTools)
-[![Gitee Star](https://gitee.com/rmbgame/SteamTools/badge/star.svg)](https://gitee.com/rmbgame/SteamTools)
-[![Bilibili](https://img.shields.io/badge/bilibili-软妹币玩家-blue.svg?style=flat-square&logo=bilibili)](https://space.bilibili.com/797215)
+| Aspect | Watt Toolkit | AccelKit |
+|---|---|---|
+| HTTPS handling | Dynamic per-domain certificates, TLS interception | Passthrough, TLS untouched |
+| Certificates | Root CA must be generated and installed | **Not required at all** |
+| Ruleset | Fetched from a server API + local cache | Compiled into the assembly, read-only |
+| Scope | Toolbox (accounts, games, scripts, plugin store…) | Network acceleration only |
+| Telemetry | Visual Studio App Center | None |
 
-</div>
+## Layout
 
-## 🚀 Download Channels
-- [![Microsoft Store](./res/brands/msstore.en.png)](https://apps.microsoft.com/store/detail/watt-toolkit/9MTCFHS560NG)
-- [Official WebSite](https://steampp.net)
-- [GitHub Releases](https://github.com/BeyondDimension/SteamTools/releases)
-- [Gitee Releases](https://gitee.com/rmbgame/SteamTools/releases)
-- [Arch User Repository](https://aur.archlinux.org/packages/watt-toolkit-bin)(Current release build)
-- [Arch User Repository dev](https://aur.archlinux.org/packages/watt-toolkit-git)(Pull the latest source code build, maybe the build will fail)
+```
+src/
+├─ BD.WTTS.Client/                            Framework (settings, logging, platform services)
+├─ BD.WTTS.Client.Avalonia/                   UI framework (controls, styles, converters)
+├─ BD.WTTS.Client.Avalonia.App/               Entry point (outputs AccelKit)
+├─ BD.WTTS.Client.Plugins.Accelerator/        Plugin: UI + ruleset + ProxyService
+├─ BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/
+│                                             Privileged child process: Kestrel + SNI passthrough
+│                                             (outputs AccelKit.Accelerator)
+└─ BD.WTTS.UnitTest/                          Unit tests
+docs/
+└─ 网络加速改造开发文档.md                     Full refactor plan (Chinese): modules, build, ruleset
+```
 
-## ⬇️ [Download Guide](./doc/download-guide.en.md)
-See details [./doc/download-guide.en.md](./doc/download-guide.en.md)  
+## Build
 
-## ✨ Functions
-1. Account Switch <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" />
-	- Switch between Steam accounts that are already logged in on the current PC with one click, and manage features such as sorting your home shared library.
-2. Inventory Management <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" />
-	- Lets you manage your Steam game inventory directly, not only by downloading older Steam games, but also by managing Steam game achievements directly, supporting unlocked achievements and unlocked achievements.
-3. Local Authentication <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" /> <img src="./res/brands/android.svg" width="16" height="16" /> 
-	- Let your cell phone token unified save in the computer, currently only support Steam token, later will develop support more token types with cloud synchronization token.
-4. ArchiSteamFarm <img src="./res/brands/windows.svg" width="16" height="16" /> <img src="./res/brands/linux.svg" width="16" height="16" /> <img src="./res/brands/apple.svg" width="16" height="16" /> <img src="./res/brands/android.svg" width="16" height="16" /> 
-	- Integration with [ArchiSteamFarm](https://github.com/JustArchiNET/ArchiSteamFarm) provides functions such as hanging and dropping Steam Collectible Cards within the app.
-5. Game Tools <img src="./res/brands/windows.svg" width="16" height="16" />
-	- Force game windows to use borderless windowing
+Requires .NET SDK 11.0.100 (see `global.json`) and Windows (only the Windows target is supported today).
 
-## 🖥 Supported Operating Systems
-- Windows 11
-- Windows 10 version 1809(OS internal version 17763) or higher is required
-- macOS 10.15 or higher is required
-- Ubuntu 20.04 or higher is required
-- Debian 11 or higher is required
-- Fedora 37 or higher is required
-- Deepin(UOS) 20 or higher is required
-- ~~iOS 11 or higher is required~~(In development…)
-- Android 5.0(API 21) or higher is required
+```bash
+# Submodules (once)
+git submodule update --init --recursive ref/Common ref/WTTS.MicroServices.ClientSDK ref/dotnetCampus.Ipc ref/appcenter-sdk-dotnet
 
-## 🧩 Screenshots
-<img src="./res/screenshots/screenshot-windows-accelerator.webp" width="800" />
-<br/>
-<br/>
-<img src="./res/screenshots/screenshot-android-authenticator.png" width="800" />
+# Main app
+dotnet build src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj -c Release
 
-## 🌏 Roadmap
-Read what we [milestones](https://github.com/BeyondDimension/SteamTools/milestones), and feel free to ask questions.
+# Privileged child process
+dotnet build src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj -c Release
+```
 
-## ⌨️ Development Environment
-[Visual Studio 2026](https://visualstudio.microsoft.com/vs)  
-[JetBrains Rider](https://www.jetbrains.com/rider)  
-[Visual Studio Code](https://code.visualstudio.com)  
-[OpenJDK 17](https://learn.microsoft.com/en-us/java/openjdk/download#openjdk-17)  
-[Android Studio Electric Eel Or Higher](https://developer.android.com/studio)  
-[Xcode 26 Or Higher](https://developer.apple.com/xcode)  
+Outputs: `AccelKit.exe` and `modules/Accelerator/AccelKit.Accelerator.exe`.
 
-## 🏗️ Project Structure
-See details&nbsp;&nbsp;[./src/README.md](./src/README.md) 
+## Ruleset
 
-## 📄 Open Source Library
-See details&nbsp;&nbsp;[./doc/open-source-library.md](./doc/open-source-library.md)  
+Located at `src/BD.WTTS.Client.Plugins.Accelerator/Rulesets/accelerate-projects.json`, embedded as an
+`EmbeddedResource`. Read-only at runtime; no network updates.
+
+Each rule carries an availability flag:
+
+| `passthroughStatus` | Meaning |
+|---|---|
+| `usable` | Works in passthrough mode; checked by default |
+| `needs-mitm` | Requires TLS interception (removed); greyed out |
+| `needs-server` | Requires a server-side relay; greyed out |
+| `unreachable` | Upstream unreachable; greyed out |
+
+`sniBlockMitigation: "client-hello-fragmentation"` enables ClientHello fragmentation for that rule.
+
+See chapter 5 of [`docs/网络加速改造开发文档.md`](./docs/网络加速改造开发文档.md) for the maintenance workflow.
+
+## License
+
+[GPL-3.0](./LICENSE). Distributing binaries requires offering the corresponding source code and
+retaining upstream copyright notices — see [NOTICE.md](./NOTICE.md).
+
+## Disclaimer
+
+For learning and network debugging only. Comply with the laws of your jurisdiction and the terms of
+service of any network you use it on.

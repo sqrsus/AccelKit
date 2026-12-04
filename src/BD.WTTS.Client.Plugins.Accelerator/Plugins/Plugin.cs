@@ -206,7 +206,7 @@ public sealed class Plugin : PluginBase<Plugin>, IPlugin
                     subProcessPath.ThrowIsNull();
 #endif
 
-                    const string fileName = $"Steam++.{moduleName}";
+                    const string fileName = $"AccelKit.{moduleName}";
                     var subProcessFileName = OperatingSystem.IsWindows() ? $"{fileName}{FileEx.EXE}" : fileName;
                     subProcessPath = Path.Combine(subProcessPath, subProcessFileName);
 

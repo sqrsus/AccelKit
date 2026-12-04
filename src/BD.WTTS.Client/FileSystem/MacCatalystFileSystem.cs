@@ -4,9 +4,9 @@ namespace BD.WTTS;
 
 /// <summary>
 /// <list type="bullet">
-/// <item>AppData: ~/Library/Steam++</item>
-/// <item>Cache: ~/Library/Caches/Steam++</item>
-/// <item>Logs: ~/Library/Caches/Steam++/Logs</item>
+/// <item>AppData: ~/Library/AccelKit</item>
+/// <item>Cache: ~/Library/Caches/AccelKit</item>
+/// <item>Logs: ~/Library/Caches/AccelKit/Logs</item>
 /// </list>
 /// </summary>
 sealed class MacCatalystFileSystem : IOPath.FileSystemBase

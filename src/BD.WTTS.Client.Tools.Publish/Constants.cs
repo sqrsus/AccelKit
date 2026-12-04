@@ -18,9 +18,9 @@ interface Constants
 
     static string ProjectPath_AppHost => Path.Combine(ProjectUtils.ProjPath, "src", ProjectDir_AppHost);
 
-    const string runtimeconfigjsonfilename = "Steam++.runtimeconfig.json";
-    const string depsjsonfilename = "Steam++.deps.json";
-    const string exefileName = "Steam++.exe";
+    const string runtimeconfigjsonfilename = "AccelKit.runtimeconfig.json";
+    const string depsjsonfilename = "AccelKit.deps.json";
+    const string exefileName = "AccelKit.exe";
 
     static readonly string[] all_rids = new[] {
         "win-x64", "win-x86", "win-arm64",
@@ -82,7 +82,7 @@ interface Constants
     /// <para></para>
     /// 可更变名称的值为 <see cref="ThisAssembly.AssemblyTrademark"/>
     /// </summary>
-    const string HARDCODED_APP_NAME = "Steam++";
+    const string HARDCODED_APP_NAME = "AccelKit";
 
     interface LinuxPackConstants
     {

@@ -8,10 +8,13 @@ public sealed class AcceleratorIpcPathTest
     [Test]
     public void AllowsOnlyTheMainProgramAndItsAcceleratorInBothDirections()
     {
-        var main = Path.GetFullPath(Path.Combine("test-app", "Steam++.exe"));
-        var packaged = Path.Combine(Path.GetDirectoryName(main)!, "modules", "Accelerator", "Steam++.Accelerator.exe");
-        var debug = Path.GetFullPath(Path.Combine("test-project", "bin", "Steam++.Accelerator.exe"));
-        var unrelated = Path.GetFullPath(Path.Combine("other", "Steam++.Accelerator.exe"));
+        // 实现按平台取文件名（Windows 带 .exe，其余平台不带），测试需保持一致
+        var mainName = OperatingSystem.IsWindows() ? "AccelKit.exe" : "AccelKit";
+        var acceleratorName = OperatingSystem.IsWindows() ? "AccelKit.Accelerator.exe" : "AccelKit.Accelerator";
+        var main = Path.GetFullPath(Path.Combine("test-app", mainName));
+        var packaged = Path.Combine(Path.GetDirectoryName(main)!, "modules", "Accelerator", acceleratorName);
+        var debug = Path.GetFullPath(Path.Combine("test-project", "bin", acceleratorName));
+        var unrelated = Path.GetFullPath(Path.Combine("other", acceleratorName));
         var method = typeof(IPCSubProcessServiceImpl).GetMethod("IsAllowedPeerPath", BindingFlags.Static | BindingFlags.NonPublic);
 
         Assert.That(method, Is.Not.Null, "The IPC path validator must accept explicit paths for verification.");

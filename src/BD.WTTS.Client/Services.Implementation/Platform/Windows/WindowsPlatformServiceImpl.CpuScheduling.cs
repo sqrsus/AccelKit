@@ -53,7 +53,7 @@ static unsafe partial class WindowsCpuScheduling
     {
         "Idle", "System", "Registry", "Secure System", "Memory Compression",
         "csrss", "wininit", "services", "lsass", "lsaiso", "smss", "winlogon", "dwm",
-        "fontdrvhost", "svchost", "WattToolkit", "SteamTools", "Steam++",
+        "fontdrvhost", "svchost", "WattToolkit", "SteamTools", "AccelKit",
         "BD.WTTS.Client.Avalonia.App", "BD.WTTS.Client.AppHost",
     };
 

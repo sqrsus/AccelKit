@@ -8,9 +8,9 @@ namespace BD.WTTS;
 /// <para>https://specifications.freedesktop.org/basedir-spec/basedir-spec-latest.html</para>
 /// <para>https://wiki.archlinux.org/title/XDG_Base_Directory</para>
 /// <list type="bullet">
-/// <item>AppData: $XDG_DATA_HOME/Steam++ or $HOME/.local/share/Steam++</item>
-/// <item>Cache: $XDG_CACHE_HOME/Steam++ or $HOME/.cache/Steam++</item>
-/// <item>Logs: $XDG_CACHE_HOME/Steam++/Logs or $HOME/.cache/Steam++/Logs</item>
+/// <item>AppData: $XDG_DATA_HOME/AccelKit or $HOME/.local/share/AccelKit</item>
+/// <item>Cache: $XDG_CACHE_HOME/AccelKit or $HOME/.cache/AccelKit</item>
+/// <item>Logs: $XDG_CACHE_HOME/AccelKit/Logs or $HOME/.cache/AccelKit/Logs</item>
 /// </list>
 /// </summary>
 sealed class LinuxFileSystem : IOPath.FileSystemBase

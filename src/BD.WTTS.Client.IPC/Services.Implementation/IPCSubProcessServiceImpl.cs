@@ -71,7 +71,7 @@ public sealed class IPCSubProcessServiceImpl : IPCSubProcessService
         var hostPath = hostIsLocal ? localPath : peerPath;
         var acceleratorPath = hostIsLocal ? peerPath : localPath;
         if (!string.Equals(Path.GetFileName(hostPath), "dotnet", StringComparison.Ordinal) ||
-            !string.Equals(Path.GetFileName(acceleratorPath), "Steam++.Accelerator", StringComparison.Ordinal))
+            !string.Equals(Path.GetFileName(acceleratorPath), "AccelKit.Accelerator", StringComparison.Ordinal))
             return false;
 
         var hostPid = hostIsLocal ? Environment.ProcessId : peerPid;
@@ -104,8 +104,8 @@ public sealed class IPCSubProcessServiceImpl : IPCSubProcessService
             return false;
 
         return string.Equals(hostPath, Path.Combine(appDirectory, "dotnet", "dotnet"), StringComparison.Ordinal) &&
-            string.Equals(acceleratorPath, Path.Combine(appDirectory, "modules", "Accelerator", "Steam++.Accelerator"), StringComparison.Ordinal) &&
-            string.Equals(Path.GetFullPath(assemblyPath, workingDirectory), Path.Combine(appDirectory, "assemblies", "Steam++.dll"), StringComparison.Ordinal);
+            string.Equals(acceleratorPath, Path.Combine(appDirectory, "modules", "Accelerator", "AccelKit.Accelerator"), StringComparison.Ordinal) &&
+            string.Equals(Path.GetFullPath(assemblyPath, workingDirectory), Path.Combine(appDirectory, "assemblies", "AccelKit.dll"), StringComparison.Ordinal);
     }
 
     internal static bool CheckBePid(Process proc)
@@ -124,13 +124,13 @@ public sealed class IPCSubProcessServiceImpl : IPCSubProcessService
         string? debugAcceleratorPath = null;
 #if DEBUG
         // Debug builds load the accelerator from the project output rather than modules/.
-        var mainName = OperatingSystem.IsWindows() ? "Steam++.exe" : "Steam++";
+        var mainName = OperatingSystem.IsWindows() ? "AccelKit.exe" : "AccelKit";
         var mainPath = string.Equals(Path.GetFileName(procPath), mainName, StringComparison.OrdinalIgnoreCase) ? procPath : fn;
         var directory = Directory.GetParent(Path.GetFullPath(mainPath));
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "WattToolkit.slnx")))
             directory = directory.Parent;
         if (directory != null)
-            debugAcceleratorPath = Path.Combine(directory.FullName, "src", "BD.WTTS.Client.Plugins.Accelerator.ReverseProxy", "bin", "Debug", $"net{Environment.Version.Major}.{Environment.Version.Minor}", OperatingSystem.IsWindows() ? "Steam++.Accelerator.exe" : "Steam++.Accelerator");
+            debugAcceleratorPath = Path.Combine(directory.FullName, "src", "BD.WTTS.Client.Plugins.Accelerator.ReverseProxy", "bin", "Debug", $"net{Environment.Version.Major}.{Environment.Version.Minor}", OperatingSystem.IsWindows() ? "AccelKit.Accelerator.exe" : "AccelKit.Accelerator");
 #endif
         return IsAllowedPeerPath(procPath, fn, debugAcceleratorPath) ||
             IsAllowedLinuxBundledHost(procPath, fn, proc.Id) ||
@@ -145,8 +145,8 @@ public sealed class IPCSubProcessServiceImpl : IPCSubProcessService
         if (string.Equals(localPath, peerPath, comparison))
             return true;
 
-        var mainName = OperatingSystem.IsWindows() ? "Steam++.exe" : "Steam++";
-        var acceleratorName = OperatingSystem.IsWindows() ? "Steam++.Accelerator.exe" : "Steam++.Accelerator";
+        var mainName = OperatingSystem.IsWindows() ? "AccelKit.exe" : "AccelKit";
+        var acceleratorName = OperatingSystem.IsWindows() ? "AccelKit.Accelerator.exe" : "AccelKit.Accelerator";
         var mainPath = string.Equals(Path.GetFileName(localPath), mainName, comparison) ? localPath : peerPath;
         var acceleratorPath = mainPath == localPath ? peerPath : localPath;
         if (!string.Equals(Path.GetFileName(mainPath), mainName, comparison) ||

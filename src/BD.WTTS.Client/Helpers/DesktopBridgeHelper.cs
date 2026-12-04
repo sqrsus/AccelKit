@@ -42,7 +42,7 @@ public sealed class DesktopBridgeHelper : DesktopBridge
         }
     }
 
-    public static string? TryGetAppExecutionAliasPath(string aliasFileName = "Steam++.exe")
+    public static string? TryGetAppExecutionAliasPath(string aliasFileName = "AccelKit.exe")
     {
         if (!IsRunningAsUwp || string.IsNullOrWhiteSpace(aliasFileName))
             return null;

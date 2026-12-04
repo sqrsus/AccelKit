@@ -37,25 +37,25 @@ interface IHashCalcCommand : ICommand
         var rootPath = Path.Combine(projRootPath, "bin", configuration, "Publish");
 
         var hash_winx64_7z = GetSHA256(rootPath,
-            $"Steam++_v{AssemblyInfo.InformationalVersion}_win_x64.7z");
+            $"AccelKit_v{AssemblyInfo.InformationalVersion}_win_x64.7z");
         var hash_winx64_exe = GetSHA256(rootPath,
-            $"Steam++_v{AssemblyInfo.InformationalVersion}_win_x64.exe");
+            $"AccelKit_v{AssemblyInfo.InformationalVersion}_win_x64.exe");
         var hash_linuxx64_tgz = GetSHA256(rootPath,
-            $"Steam++_v{AssemblyInfo.InformationalVersion}_linux_x64.tgz");
+            $"AccelKit_v{AssemblyInfo.InformationalVersion}_linux_x64.tgz");
         var hash_mac_dmg = GetSHA256(rootPath,
-            $"Steam++_v{AssemblyInfo.InformationalVersion}_macos.dmg");
+            $"AccelKit_v{AssemblyInfo.InformationalVersion}_macos.dmg");
 
         string fileContent =
 $"""
 ## 文件校验
 |  File  | Checksum (SHA256)  |
 | :- | :- |
-| <sub>Steam++_v{AssemblyInfo.InformationalVersion}_win_x64.7z</sub> | <sub>{hash_winx64_7z}</sub> |
-| <sub>Steam++_v{AssemblyInfo.InformationalVersion}_win_x64.exe</sub> | <sub>{hash_winx64_exe}</sub> |
+| <sub>AccelKit_v{AssemblyInfo.InformationalVersion}_win_x64.7z</sub> | <sub>{hash_winx64_7z}</sub> |
+| <sub>AccelKit_v{AssemblyInfo.InformationalVersion}_win_x64.exe</sub> | <sub>{hash_winx64_exe}</sub> |
 |||
-| <sub>Steam++_v{AssemblyInfo.InformationalVersion}_linux_x64.tgz</sub> | <sub>{hash_linuxx64_tgz}</sub> |
+| <sub>AccelKit_v{AssemblyInfo.InformationalVersion}_linux_x64.tgz</sub> | <sub>{hash_linuxx64_tgz}</sub> |
 |||
-| <sub>Steam++_v{AssemblyInfo.InformationalVersion}_macos.dmg</sub> | <sub>{hash_mac_dmg}</sub> |
+| <sub>AccelKit_v{AssemblyInfo.InformationalVersion}_macos.dmg</sub> | <sub>{hash_mac_dmg}</sub> |
 """;
 
         var filePath = Path.Combine(projRootPath, "Checksum.md");

@@ -16,7 +16,7 @@ interface IDotNetPublishCommand : ICommand
 {
     const string commandName = "run";
 
-    const string EntryPointAssemblyName = "Steam++";
+    const string EntryPointAssemblyName = "AccelKit";
 
     const string ReleaseTimestampFormat = "yyMMdd_HHmmssfffffff";
     static readonly string releaseTimestamp = DateTimeOffset.Now.ToString(ReleaseTimestampFormat, CultureInfo.InvariantCulture);
@@ -218,7 +218,7 @@ interface IDotNetPublishCommand : ICommand
                             .Where(static path => Path.GetExtension(path) is ".sh" or ".desktop"))
                             File.SetUnixFileMode(script, File.GetUnixFileMode(script) | executable);
                     }
-                    File.Move(Path.Combine(destinationScripts, "Steam++.sh"), Path.Combine(rootPublishDir, "Steam++.sh"));
+                    File.Move(Path.Combine(destinationScripts, "AccelKit.sh"), Path.Combine(rootPublishDir, "AccelKit.sh"));
                 }
 
                 SetConsoleColor(ConsoleColor.White, ConsoleColor.DarkGreen);
@@ -620,7 +620,7 @@ $"""
         try
         {
             var payload = Directory.CreateDirectory(Path.Combine(work, "payload")).FullName;
-            var app = Path.Combine(payload, "Steam++.app");
+            var app = Path.Combine(payload, "AccelKit.app");
             var managedDirectory = Path.Combine(app, "Contents", "MonoBundle");
             var modules = Path.Combine(managedDirectory, "modules");
             arg.PublishDir = Path.Combine(work, "publish");
@@ -648,7 +648,7 @@ $"""
             var accelerator = Path.Combine(modules, "Accelerator");
             foreach (var library in Directory.EnumerateFiles(accelerator, "*.dylib", SearchOption.AllDirectories))
                 NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", library);
-            NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", Path.Combine(accelerator, "Steam++.Accelerator"));
+            NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", Path.Combine(accelerator, "AccelKit.Accelerator"));
             NativeAotPublisher.Run("codesign", work, "--force", "--sign", "-", "--preserve-metadata=entitlements", app);
 
             var packaging = Path.Combine(ProjectUtils.ProjPath, "build", "macos");
@@ -894,7 +894,7 @@ $"""
                         arg.Architecture = architecture;
                         // https://learn.microsoft.com/zh-cn/dotnet/core/tools/dotnet-run
                         // https://download.visualstudio.microsoft.com/download/pr/c1e2729e-ab96-4929-911d-bf0f24f06f47/1b2f39cbc4eb530e39cfe6f54ce78e45/aspnetcore-runtime-7.0.7-linux-x64.tar.gz
-                        // dotnet "Steam++.dll" -clt devtools
+                        // dotnet "AccelKit.dll" -clt devtools
                         //arg.UseAppHost = true;
                         //arg.SingleFile = true;
                         //arg.SelfContained = true;
@@ -1004,15 +1004,15 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
 
     static void PublishAppHost(string publishDir, Platform platform, bool debug, bool forceX64)
     {
-        const string appconfigFileName = "Steam++.exe.config";
+        const string appconfigFileName = "AccelKit.exe.config";
 
         var rootPublishDir = Path.Combine(publishDir, "..");
         //var cacheFilePath = Path.Combine(ProjectUtils.ProjPath,
-        //    "res", "windows", "Steam++.apphost");
+        //    "res", "windows", "AccelKit.apphost");
         //// 使用缓存文件
         //if (File.Exists(cacheFilePath))
         //{
-        //    File.Copy(cacheFilePath, Path.Combine(rootPublishDir, "Steam++.exe"));
+        //    File.Copy(cacheFilePath, Path.Combine(rootPublishDir, "AccelKit.exe"));
         //    var sourceFileName = Path.Combine(ProjectUtils.ProjPath, "src", "BD.WTTS.Client.AppHost", "App.config");
         //    var appconfigContent = File.ReadAllText(sourceFileName);
 
@@ -1052,7 +1052,7 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
             var appHostPublishDir = Path.Combine(projRootPath, "bin", configuration, "Publish", "win-any");
             var apphostfilenames = new[]
             {
-               "Steam++.exe",
+               "AccelKit.exe",
                appconfigFileName,
             };
 
@@ -1336,7 +1336,7 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
                 // Single-file embeds this file; retain the generated declaration for shared-runtime packaging.
                 if (arg.SelfContained == false)
                 {
-                    var runtimeConfigName = $"Steam++.{pluginName}.runtimeconfig.json";
+                    var runtimeConfigName = $"AccelKit.{pluginName}.runtimeconfig.json";
                     var runtimeConfigPath = Path.Combine(projRootPath, "bin", arg.Configuration,
                         arg.Framework, arg.RuntimeIdentifier, runtimeConfigName);
                     File.Copy(runtimeConfigPath, Path.Combine(destinationDir, runtimeConfigName), true);
@@ -1357,7 +1357,7 @@ publish -c {0} -p:OutputType={1} -p:PublishDir=bin\{0}\Publish\win-any -p:Publis
                 }
                 else
                 {
-                    var startName = $"Steam++.{pluginName}";
+                    var startName = $"AccelKit.{pluginName}";
                     File.Copy(Path.Combine(publishDir, startName), Path.Combine(destinationDir, startName));
                 }
             }

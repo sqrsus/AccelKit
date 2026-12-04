@@ -209,7 +209,7 @@ Version="{version4}" ProcessorArchitecture="{processorArchitecture.ToString().To
     <Resource uap:Scale="200"/>
   </Resources>
   <Applications>
-    <Application Id="App" Executable="Steam++.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="App" Executable="AccelKit.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements DisplayName="Watt Toolkit" Description="「Watt Toolkit」是一个开源跨平台的多功能游戏工具箱，此工具的大部分功能都是需要您下载安装 Steam 才能使用。" BackgroundColor="transparent" Square150x150Logo="images\Square150x150Logo.png" Square44x44Logo="images\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="images\Wide310x150Logo.png" Square71x71Logo="images\SmallTile.png" Square310x310Logo="images\LargeTile.png" ShortName="{DisplayName}">
           <uap:ShowNameOnTiles>
@@ -225,19 +225,19 @@ Version="{version4}" ProcessorArchitecture="{processorArchitecture.ToString().To
         <uap:LockScreen BadgeLogo="images\BadgeLogo.png" Notification="badgeAndTileText"/>
       </uap:VisualElements>
       <Extensions>
-        <desktop:Extension Category="windows.fullTrustProcess" Executable="Steam++.exe"/>
-        <desktop:Extension Category="windows.startupTask" Executable="Steam++.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="BootAutoStartTask" Enabled="true" DisplayName="Steam++ System Boot Run"/>
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="AccelKit.exe"/>
+        <desktop:Extension Category="windows.startupTask" Executable="AccelKit.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="BootAutoStartTask" Enabled="true" DisplayName="AccelKit System Boot Run"/>
         </desktop:Extension>
         <uap:Extension Category="windows.protocol">
             <uap:Protocol Name="spp">
                 <uap:Logo>images\Square44x44Logo.png</uap:Logo>
-                <uap:DisplayName>Steam++ URI Scheme</uap:DisplayName>
+                <uap:DisplayName>AccelKit URI Scheme</uap:DisplayName>
             </uap:Protocol>
         </uap:Extension>
-        <uap5:Extension Category="windows.appExecutionAlias" Executable="Steam++.exe" EntryPoint="Windows.FullTrustApplication">
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="AccelKit.exe" EntryPoint="Windows.FullTrustApplication">
             <uap5:AppExecutionAlias>
-                <uap5:ExecutionAlias Alias="Steam++.exe"/>
+                <uap5:ExecutionAlias Alias="AccelKit.exe"/>
             </uap5:AppExecutionAlias>
         </uap5:Extension>
       </Extensions>
@@ -245,7 +245,7 @@ Version="{version4}" ProcessorArchitecture="{processorArchitecture.ToString().To
   </Applications>
   <Extensions>
     <desktop2:Extension Category="windows.firewallRules">
-      <desktop2:FirewallRules Executable="modules\Accelerator\Steam++.Accelerator.exe">
+      <desktop2:FirewallRules Executable="modules\Accelerator\AccelKit.Accelerator.exe">
         <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="all"/>
         <desktop2:Rule Direction="in" IPProtocol="UDP" Profile="all"/>
       </desktop2:FirewallRules>

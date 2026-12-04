@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>Steam++</AssemblyName>
+		<AssemblyName>AccelKit</AssemblyName>
 		<TargetFramework>net472</TargetFramework>
 		<ImplicitUsings>disable</ImplicitUsings>
 		<IsTrimmable>false</IsTrimmable>

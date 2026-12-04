@@ -36,8 +36,8 @@ static unsafe partial class Program
     const string dotnet_runtime = "Microsoft.NETCore.App";
     const string aspnetcore_runtime = "Microsoft.AspNetCore.App";
 
-    const string dotnet_dll_name = "Steam++";
-    const string dotnet_type = "BD.WTTS.Program, Steam++";
+    const string dotnet_dll_name = "AccelKit";
+    const string dotnet_type = "BD.WTTS.Program, AccelKit";
     const string dotnet_type_method = "CustomEntryPoint";
 
     //    /// <summary>

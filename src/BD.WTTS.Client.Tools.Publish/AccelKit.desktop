@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Watt Toolkit
+Type=Application
+Exec=/usr/share/AccelKit/AccelKit
+Icon=/usr/share/AccelKit/AccelKit.ico
+StartupWMClass=AccelKit

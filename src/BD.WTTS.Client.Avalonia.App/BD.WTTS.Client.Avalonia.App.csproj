@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>Steam++</AssemblyName>
+		<AssemblyName>AccelKit</AssemblyName>
 		<OutputType>Exe</OutputType>
 		<RootNamespace>BD.WTTS</RootNamespace>
 		<DefineConstants>AVALONIA;$(DefineConstants)</DefineConstants>
-		<ApplicationId>net.steampp.app</ApplicationId>
+		<ApplicationId>com.example.accelkit</ApplicationId>
 		<ApplicationManifest>Properties\app.manifest</ApplicationManifest>
 	</PropertyGroup>
 

@@ -8,7 +8,7 @@ namespace BD.WTTS.Client.Tools.Publish.Helpers;
 
 static class NativeAotPublisher
 {
-    const string Accelerator = "modules/Accelerator/Steam++.Accelerator.exe";
+    const string Accelerator = "modules/Accelerator/AccelKit.Accelerator.exe";
 
     internal static void Publish(string[] rids, string[] formats, string? output, string? makensis, string? thumbprint)
     {
@@ -38,7 +38,7 @@ static class NativeAotPublisher
             {
                 RunPublishScript(rid, payload);
                 var files = ReadPayload(root, payload, rid);
-                var stem = $"Steam++_v{AssemblyInfo.InformationalVersion}_{rid.Replace('-', '_')}_aot";
+                var stem = $"AccelKit_v{AssemblyInfo.InformationalVersion}_{rid.Replace('-', '_')}_aot";
                 if (archive)
                     ICompressedPackageCommand.CreateSevenZipPack(Path.Combine(release, stem + ".7z"), files);
                 if (installer)
@@ -97,7 +97,7 @@ static class NativeAotPublisher
         using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
         var info = manifest.RootElement;
         if (info.GetProperty("Schema").GetInt32() != 1 || info.GetProperty("RuntimeIdentifier").GetString() != rid ||
-            !paths.ContainsKey("Steam++.exe") || !paths.ContainsKey(Accelerator) || !paths.ContainsKey($"native/{rid}/e_sqlite3.dll"))
+            !paths.ContainsKey("AccelKit.exe") || !paths.ContainsKey(Accelerator) || !paths.ContainsKey($"native/{rid}/e_sqlite3.dll"))
             throw new InvalidDataException($"Incomplete or incompatible Native AOT payload for {rid}.");
 
         var entries = info.GetProperty("Files");

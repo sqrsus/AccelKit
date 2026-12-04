@@ -74,16 +74,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- AppCenter -->
-		<Compile Include="..\VisualStudioAppCenterSDK.cs">
-			<LinkBase>Helpers</LinkBase>
-		</Compile>
-		<Compile Include="..\VisualStudioAppCenterSDK.AppSecret.cs">
-			<LinkBase>Helpers</LinkBase>
-		</Compile>
-	</ItemGroup>
-
-	<ItemGroup>
 		<ProjectReference Include="..\..\ref\Common\src\BD.Common.Area\BD.Common.Area.csproj" />
 		<ProjectReference Include="..\..\ref\Common\src\BD.Common.Essentials.Preferences.SQLite\BD.Common.Essentials.Preferences.SQLite.csproj" />
 		<ProjectReference Include="..\..\ref\Common\src\BD.Common.Essentials.Primitives\BD.Common.Essentials.Primitives.csproj" />
@@ -134,8 +124,6 @@
 		<PackageReference Include="HarfBuzzSharp" Condition="'$(WttsUseSimdSkia)' != 'true'" />
 		<!--<PackageReference Include="BD.Any.AppCenter" />
 		<PackageReference Include="BD.Any.AppCenter.Analytics" />-->
-		<ProjectReference Include="..\..\ref\appcenter-sdk-dotnet\SDK\AppCenterAnalytics\BD.AppCenter.Analytics.Any\BD.AppCenter.Analytics.Any.csproj" />
-		<ProjectReference Include="..\..\ref\appcenter-sdk-dotnet\SDK\AppCenter\BD.AppCenter.Any\BD.AppCenter.Any.csproj" />
 		<ProjectReference Include="..\..\ref\dotnetCampus.Ipc\src\dotnetCampus.Ipc.Analyzers\dotnetCampus.Ipc.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
 		<ProjectReference Include="..\..\ref\dotnetCampus.Ipc\src\dotnetCampus.Ipc\dotnetCampus.Ipc.csproj" />
 	</ItemGroup>

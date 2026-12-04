@@ -126,10 +126,10 @@ internal sealed class HostsFileServiceImpl
 
     #region Mark
 
-    internal const string MarkStart = "# Steam++ Start";
-    internal const string MarkEnd = "# Steam++ End";
-    internal const string BackupMarkStart = "# Steam++ Backup Start";
-    internal const string BackupMarkEnd = "# Steam++ Backup End";
+    internal const string MarkStart = "# AccelKit Start";
+    internal const string MarkEnd = "# AccelKit End";
+    internal const string BackupMarkStart = "# AccelKit Backup Start";
+    internal const string BackupMarkEnd = "# AccelKit Backup End";
 
     /// <summary>
     /// 根据行切割数组获取标记值

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>Steam++</AssemblyName>
+		<AssemblyName>AccelKit</AssemblyName>
 		<TargetFrameworks>net$(DotNet_Version)</TargetFrameworks>
 		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net35;net40;net451;net$(DotNet_Version)-windows</TargetFrameworks>
 		<ImplicitUsings>disable</ImplicitUsings>

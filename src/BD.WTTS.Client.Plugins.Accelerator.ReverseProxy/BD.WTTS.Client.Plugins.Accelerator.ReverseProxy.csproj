@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>Steam++.Accelerator</AssemblyName>
+		<AssemblyName>AccelKit.Accelerator</AssemblyName>
 		<OutputType>Exe</OutputType>
 		<AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
 		<RootNamespace>BD.WTTS</RootNamespace>
@@ -71,16 +71,6 @@
 		</Compile>
 		<Compile Include="..\ImplicitUsings.AspNetCore.cs">
 			<LinkBase>Properties</LinkBase>
-		</Compile>
-	</ItemGroup>
-
-	<ItemGroup>
-		<!-- AppCenter -->
-		<Compile Include="..\VisualStudioAppCenterSDK.cs">
-			<LinkBase>Helpers</LinkBase>
-		</Compile>
-		<Compile Include="..\VisualStudioAppCenterSDK.AppSecret.cs">
-			<LinkBase>Helpers</LinkBase>
 		</Compile>
 	</ItemGroup>
 

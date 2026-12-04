@@ -9,7 +9,7 @@ partial class Startup // RunSelfProcess
         {
             Arguments = arguments,
 #if LINUX
-            FileName = Path.Combine(AppContext.BaseDirectory, "Steam++.sh"),
+            FileName = Path.Combine(AppContext.BaseDirectory, "AccelKit.sh"),
             UseShellExecute = true,
 #else
             FileName = Environment.ProcessPath!,

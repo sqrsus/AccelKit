@@ -75,7 +75,7 @@ partial class WindowsPlatformServiceImpl
         File.WriteAllText(pathLink, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
     }
 
-    const string UserUrlProtocolSubKey = $@"Software\Classes\{Constants.CUSTOM_URL_SCHEME_NAME}";
+    const string UserUrlProtocolSubKey = $@"Software\Classes\{AssemblyInfo.CUSTOM_URL_SCHEME_NAME}";
 
     /// <summary>
     /// 在当前用户注册表 (HKCU\Software\Classes\spp) 注册 spp:// 协议，无需管理员权限。
@@ -158,7 +158,7 @@ partial class WindowsPlatformServiceImpl
     /// 查询系统当前为指定 URL 协议分配的 Win32 可执行文件路径。
     /// 若协议由 MSIX/AppX 接管，则通常返回 <see langword="null"/>。
     /// </summary>
-    public static string? QueryProtocolExecutable(string scheme = Constants.CUSTOM_URL_SCHEME_NAME)
+    public static string? QueryProtocolExecutable(string scheme = AssemblyInfo.CUSTOM_URL_SCHEME_NAME)
     {
         if (string.IsNullOrWhiteSpace(scheme))
             return null;

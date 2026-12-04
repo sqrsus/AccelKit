@@ -72,7 +72,7 @@
 		<None Include="..\..\ref\dotnet-packaging\Packaging.Targets\runtimes\win7-x64\native\lzma.dll" Link="lzma.dll">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
-		<None Update="Steam++.desktop">
+		<None Update="AccelKit.desktop">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 		<Compile Include="..\BD.WTTS.Client\Helpers\GlobalDllImportResolver.LibraryName.cs">

@@ -108,7 +108,14 @@ false
 
 #if !APP_HOST
 
-    public const string APPLICATION_ID = "net.steampp.app";
+    public const string APPLICATION_ID = "com.example.accelkit";
+
+    /// <summary>
+    /// 自定义 URL 协议名，对应 <c>accelkit://</c> 深链接
+    /// <para>覆盖 submodule 中的 <c>Constants.CUSTOM_URL_SCHEME_NAME</c>（原值 <c>spp</c>），
+    /// 以免修改外部 submodule 仓库。</para>
+    /// </summary>
+    public const string CUSTOM_URL_SCHEME_NAME = "accelkit";
 
     /// <inheritdoc cref="dotnetCampus.Ipc.CompilerServices.Attributes.IpcPublicAttribute.Timeout"/>
     public const int IpcTimeout =

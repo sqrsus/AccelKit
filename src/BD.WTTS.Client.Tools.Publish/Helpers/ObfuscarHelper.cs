@@ -44,7 +44,7 @@ $"""
   <!-- 需要进行混淆的程序集，可以传入很多个，如传入一排排 -->
   <!-- <Module file="$(InPath)\Lib1.dll" /> -->
   <!-- <Module file="$(InPath)\Lib2.dll" /> -->
-  <Module file="$(InPath)\Steam++.exe" />
+  <Module file="$(InPath)\AccelKit.exe" />
 </Obfuscator>
 """;
 
@@ -71,8 +71,8 @@ $"""
         };
         ProcessHelper.StartAndWaitForExit(psi);
 
-        var oldFilePath = Path.Combine(dirPath, "Steam++.exe");
-        var newFilePath = Path.Combine(dirPath, "Obfuscar", "Steam++.exe");
+        var oldFilePath = Path.Combine(dirPath, "AccelKit.exe");
+        var newFilePath = Path.Combine(dirPath, "Obfuscar", "AccelKit.exe");
         File.Delete(oldFilePath);
         File.Move(newFilePath, oldFilePath);
     }

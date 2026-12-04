@@ -217,7 +217,6 @@ partial class AboutPageViewModel
         //b.AppendLine();
 
         //b.Append("[app.center] ");
-        //b.AppendLine(VisualStudioAppCenterSDK.TryGetAppSecret(out var appSecret) ? appSecret.Split('-').FirstOrDefault() : string.Empty);
 
         b.Append("[webview.ver] ");
         GetWebViewImplementationVersionDisplayString(b);

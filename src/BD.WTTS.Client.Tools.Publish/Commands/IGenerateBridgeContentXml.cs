@@ -56,7 +56,7 @@ interface IGenerateBridgeContentXml : ICommand
             foreach (var item in appPublish.Files)
             {
                 var fileName = Path.GetFileName(item.FilePath);
-                if (fileName == "Steam++.exe" || fileName == "Steam++.exe.config")
+                if (fileName == "AccelKit.exe" || fileName == "AccelKit.exe.config")
                     continue;
 
                 var include = Path.GetRelativePath(bridgeProjectDirPath, item.FilePath);
@@ -67,7 +67,7 @@ $"""
 """);
                 stream.Write(
 $"""
-      <Link>Steam++\{item.RelativePath.TrimStart('\\')}</Link>
+      <Link>AccelKit\{item.RelativePath.TrimStart('\\')}</Link>
 
 """);
                 stream.Write(

@@ -3,12 +3,6 @@ namespace BD.WTTS;
 
 partial class Startup // OnStartup
 {
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    static void InitVisualStudioAppCenterSDK()
-    {
-        VisualStudioAppCenterSDK.Init();
-    }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ShowSettingsModifiedRestartThisSoft()
     {
@@ -46,11 +40,6 @@ partial class Startup // OnStartup
 #if STARTUP_WATCH_TRACE || DEBUG
         WatchTrace.Start();
 #endif
-        InitVisualStudioAppCenterSDK();
-#if STARTUP_WATCH_TRACE || DEBUG
-        WatchTrace.Record("VisualStudioAppCenter");
-#endif
-
         if (IsMainProcess)
         {
             Task2.InBackground(async () =>

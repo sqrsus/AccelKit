@@ -10,7 +10,7 @@ partial class Startup // 配置 Host
         params string[] loadModules)
     {
 #if DEBUG
-        var consoleTitle = Constants.CUSTOM_URL_SCHEME_NAME;
+        var consoleTitle = AssemblyInfo.CUSTOM_URL_SCHEME_NAME;
         if (!string.IsNullOrWhiteSpace(ModuleName))
             consoleTitle = $"{consoleTitle}({ModuleName})";
         consoleTitle = $"[{Environment.ProcessId}, {IsProcessElevated_DEBUG_Only().ToLowerString()}] {consoleTitle} {string.Join(' ', Environment.GetCommandLineArgs().Skip(1))}";

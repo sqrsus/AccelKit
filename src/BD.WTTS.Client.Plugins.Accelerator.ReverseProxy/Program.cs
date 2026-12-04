@@ -7,7 +7,7 @@ const string moduleName = AssemblyInfo.Accelerator;
 const string pluginName = AssemblyInfo.Accelerator;
 #if DEBUG
 //Console.WriteLine($"This: {moduleName} / Program.Start");
-var consoleTitle = $"[{Environment.ProcessId}, {IsProcessElevated_DEBUG_Only().ToLowerString()}] {Constants.CUSTOM_URL_SCHEME_NAME}({moduleName}) {string.Join(' ', Environment.GetCommandLineArgs().Skip(1))}";
+var consoleTitle = $"[{Environment.ProcessId}, {IsProcessElevated_DEBUG_Only().ToLowerString()}] {AssemblyInfo.CUSTOM_URL_SCHEME_NAME}({moduleName}) {string.Join(' ', Environment.GetCommandLineArgs().Skip(1))}";
 SetConsoleTitle(consoleTitle);
 
 [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -46,8 +46,6 @@ try
 {
     var exitCode = await IPCSubProcessService.MainAsync(moduleName, pluginName, ConfigureServices, static ipcProvider =>
     {
-        VisualStudioAppCenterSDK.Init();
-
         // 添加反向代理服务（供主进程的 IPC 远程访问）
         ipcProvider.CreateIpcJoint(LazyReverseProxyServiceImpl.Instance);
     }, args);
@@ -65,17 +63,6 @@ catch (Exception ex)
     Console.WriteLine(ex.ToString());
     Console.ReadLine();
     return 500;
-}
-finally
-{
-    try
-    {
-        VisualStudioAppCenterSDK.UtilsImpl.Instance.OnExit(null, EventArgs.Empty);
-    }
-    catch
-    {
-
-    }
 }
 
 #if WTTS_NATIVE_AOT

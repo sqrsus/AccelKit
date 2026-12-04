@@ -10,7 +10,7 @@ partial class WindowsPlatformServiceImpl
         if (DesktopBridge.IsRunningAsUwp)
             return false;
         using var reg32 = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry32);
-        var value = reg32.Read(@"SOFTWARE\Steam++", "InstPath").TrimEnd(Path.DirectorySeparatorChar);
+        var value = reg32.Read(@"SOFTWARE\AccelKit", "InstPath").TrimEnd(Path.DirectorySeparatorChar);
         return string.Equals(IOPath.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar), value, StringComparison.OrdinalIgnoreCase);
     });
 

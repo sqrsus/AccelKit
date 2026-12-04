@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<AssemblyName>Steam++.Designer</AssemblyName>
+		<AssemblyName>AccelKit.Designer</AssemblyName>
 		<OutputType>WinExe</OutputType>
 		<RootNamespace>BD.WTTS</RootNamespace>
 		<DefineConstants>AVALONIA;DESIGNER;$(DefineConstants)</DefineConstants>

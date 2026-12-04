@@ -5,9 +5,9 @@ namespace BD.WTTS;
 
 /// <summary>
 /// <list type="bullet">
-/// <item>AppData: \AppData or %LocalAppData%\Steam++</item>
-/// <item>Cache: \Cache or %Tmp%\Steam++</item>
-/// <item>Logs: \Logs or %Tmp%\Steam++\Logs</item>
+/// <item>AppData: \AppData or %LocalAppData%\AccelKit</item>
+/// <item>Cache: \Cache or %Tmp%\AccelKit</item>
+/// <item>Logs: \Logs or %Tmp%\AccelKit\Logs</item>
 /// </list>
 /// </summary>
 sealed class WindowsFileSystem : IOPath.FileSystemBase
