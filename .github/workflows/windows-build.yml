@@ -78,6 +78,8 @@ jobs:
             -p:WttsDesktopTargetFrameworks=$env:TFM `
             --nologo -v m
 
+      # 子进程工程导入 TFM_NETX.props，用复数 TargetFrameworks=net11.0（单值但仍处于交叉编译模式），
+      # 发布必须显式 -f net11.0，否则 NETSDK1129；WINDOWS 常量由 IsOSPlatform 决定，与 TFM 无关
       - name: Publish accelerator subprocess
         id: subpub
         continue-on-error: true
@@ -86,6 +88,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
             -c Release `
+            -f net11.0 `
             -r win-x64 `
             --self-contained true `
             -p:WttsPublishReverseProxySingleFile=true `
