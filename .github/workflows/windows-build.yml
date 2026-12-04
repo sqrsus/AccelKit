@@ -53,15 +53,14 @@ jobs:
       - name: Show SDK info
         run: dotnet --info
 
-      # 这三个工程的目标框架来源不同（TFM_NETX_WITH_DESKTOP / TFM_NETX），
+      # 这两个工程的目标框架来源不同（TFM_NETX_WITH_DESKTOP / TFM_NETX_WITH_DESKTOP），
       # 出问题时先看这里能立刻定位是 TFM 选错还是别的原因
       - name: Diagnose target frameworks
         shell: pwsh
         run: |
           $projects = @(
             'src/BD.WTTS.Client.Avalonia.App/BD.WTTS.Client.Avalonia.App.csproj',
-            'src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj',
-            'src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj'
+            'src/BD.WTTS.Client.Accelerator/BD.WTTS.Client.Accelerator.csproj'
           )
           foreach ($p in $projects) {
             $name = [System.IO.Path]::GetFileNameWithoutExtension($p)
@@ -139,55 +138,11 @@ jobs:
           & dotnet @a 2>&1 | Tee-Object -FilePath dist/mainpub.log
           if ($LASTEXITCODE -ne 0) { throw "主程序发布失败，exit=$LASTEXITCODE" }
 
-      # Release 下主程序不引用插件工程，插件需单独编译后放入 modules/Accelerator
-      - name: Build accelerator plugin
-        shell: pwsh
-        run: |
-          dotnet build src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj `
-            -c Release `
-            -f $env:TFM `
-            -p:WttsDesktopTargetFrameworks=$env:TFM `
-            -p:IsPackable=false `
-            -p:DebugType=None `
-            -p:DebugSymbols=false `
-            -p:GenerateDocumentationFile=false `
-            --nologo -v m
-
-      # 子进程工程导入 TFM_NETX.props，用复数 TargetFrameworks=net11.0（单值但仍处于交叉编译模式），
-      # 发布必须显式 -f net11.0，否则 NETSDK1129；WINDOWS 常量由 IsOSPlatform 决定，与 TFM 无关。
-      #
-      # 这里必须始终单文件：上游 PluginsCore 会把 modules/Accelerator 下的 *.dll 全部加载进主进程，
-      # 所以只允许拷贝一个 exe 过去。IncludeNativeLibrariesForSelfExtract 让原生库也进包，
-      # 否则 e_sqlite3 / WinDivert 等会以散文件留在 dist/sub 而不会被拷走（运行期加载失败）。
-      - name: Publish accelerator subprocess
-        id: subpub
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist | Out-Null
-          & dotnet publish src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj `
-            -c Release `
-            -f net11.0 `
-            -r win-x64 `
-            --self-contained true `
-            -p:WttsPublishReverseProxySingleFile=true `
-            -p:IncludeNativeLibrariesForSelfExtract=true `
-            -p:EnableCompressionInSingleFile=true `
-            -p:PublishReadyToRun=false `
-            -p:IsPackable=false `
-            -p:DebugType=None `
-            -p:DebugSymbols=false `
-            -p:GenerateDocumentationFile=false `
-            --nologo -v m `
-            -o dist/sub 2>&1 | Tee-Object -FilePath dist/subpub.log
-          Write-Output "publish exit = $LASTEXITCODE"
-          exit $LASTEXITCODE
-
       # 失败时把构建日志推送到 ci-logs 分支，便于在无日志读权限的情况下定位问题。
       # 用 bash 而非 pwsh：pwsh 步骤被 Actions 注入 $ErrorActionPreference='Stop'，
       # git 往 stderr 写一行（Switched to branch...）就会被判成致命错误，导致连日志都推不上去。
       - name: Dump failure log
-        if: failure() || steps.subpub.outcome != 'success'
+        if: failure()
         shell: bash
         run: |
           set +e
@@ -205,32 +160,9 @@ jobs:
           git push -f origin ci-logs || true
           exit 1
 
-      - name: Assemble modules/Accelerator
+      - name: Record layout
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-
-          $mod = Join-Path $PWD 'dist/app/modules/Accelerator'
-          New-Item -ItemType Directory -Force -Path $mod | Out-Null
-
-          $dll = Get-ChildItem -Path 'src/BD.WTTS.Client.Plugins.Accelerator/bin/Release' -Recurse -Filter 'BD.WTTS.Client.Plugins.Accelerator.dll' |
-            Where-Object { $_.FullName -match 'net11\.0-windows' -and $_.FullName -notmatch '\\ref\\' } |
-            Select-Object -First 1
-          if (-not $dll) { throw '未找到插件 DLL：BD.WTTS.Client.Plugins.Accelerator.dll' }
-          Copy-Item $dll.FullName $mod -Force
-          Write-Host "plugin  <- $($dll.FullName)"
-
-          # 单文件没打全时 dist/sub 会残留散落的 dll，拷走的 exe 必然缺依赖 → 直接失败，不要产出坏包
-          $loose = Get-ChildItem -Path 'dist/sub' -Filter '*.dll' -File -ErrorAction SilentlyContinue
-          if ($loose) {
-            throw "子进程未打成单文件，dist/sub 仍有 $($loose.Count) 个 .dll（首个：$($loose[0].Name)）"
-          }
-
-          $exe = Join-Path $PWD 'dist/sub/AccelKit.Accelerator.exe'
-          if (-not (Test-Path $exe)) { throw '未找到子进程：AccelKit.Accelerator.exe' }
-          Copy-Item $exe $mod -Force
-          Write-Host "subproc <- $exe"
-
           Get-ChildItem -Recurse 'dist/app' | ForEach-Object { $_.FullName.Replace($PWD.Path + '\', '') } |
             Sort-Object | Out-File -Encoding utf8 'dist/layout.txt'
 
@@ -280,14 +212,12 @@ jobs:
             'AccelKit — Windows x64 测试包',
             '',
             '运行方式',
-            '  1. 整个文件夹解压到任意目录（不要单独拷 AccelKit.exe，modules 子目录必须同级保留）',
+            '  1. 解压到任意目录后直接运行 AccelKit.exe（全部功能在同一进程内，无需额外子目录）',
             '  2. 右键 AccelKit.exe → 以管理员身份运行（hosts 写入、WinDivert 抓包、监听 443 都需要管理员）',
             '  3. 首次启动会在 %LOCALAPPDATA% 下生成配置与日志',
             '',
             '目录结构',
-            '  AccelKit.exe                                   主程序',
-            '  modules\Accelerator\BD.WTTS.Client.Plugins.Accelerator.dll   加速插件',
-            '  modules\Accelerator\AccelKit.Accelerator.exe   加速子进程（自包含单文件）',
+            '  AccelKit.exe                                   主程序（已内联加速模块，单进程运行）',
             '',
             '本次构建说明',
             '  - 构建于 GitHub Actions windows-latest，TFM net11.0-windows10.0.19041.0，自包含，无需安装 .NET 运行时',
@@ -308,8 +238,6 @@ jobs:
 
           $required = @(
             'dist/app/AccelKit.exe',
-            'dist/app/modules/Accelerator/BD.WTTS.Client.Plugins.Accelerator.dll',
-            'dist/app/modules/Accelerator/AccelKit.Accelerator.exe',
             'dist/app/README.txt'
           )
           if (-not $singleFile) { $required += 'dist/app/AccelKit.dll' }
@@ -324,13 +252,12 @@ jobs:
             if ($mainExe.Length -lt 20MB) { throw ("单文件体积异常：AccelKit.exe 仅 {0:N1} MB" -f ($mainExe.Length / 1MB)) }
           }
 
-          $subExe = Get-Item 'dist/app/modules/Accelerator/AccelKit.Accelerator.exe'
-          if ($subExe.Length -lt 5MB) { throw ("子进程体积异常：{0:N1} MB" -f ($subExe.Length / 1MB)) }
+          # 单进程架构：产物里不应再出现任何子进程/插件目录
+          if (Test-Path 'dist/app/modules') { throw '单进程架构下不应再产出 modules 子目录' }
 
           $total = (Get-ChildItem -Recurse 'dist/app' | Measure-Object Length -Sum).Sum / 1MB
-          Write-Host ("AccelKit.exe    : {0:N1} MB" -f ($mainExe.Length / 1MB))
-          Write-Host ("Accelerator.exe : {0:N1} MB" -f ($subExe.Length / 1MB))
-          Write-Host ("总计            : {0:N1} MB" -f $total)
+          Write-Host ("AccelKit.exe : {0:N1} MB" -f ($mainExe.Length / 1MB))
+          Write-Host ("总计         : {0:N1} MB" -f $total)
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -411,8 +338,7 @@ jobs:
             "- 构建：run #$($env:GITHUB_RUN_NUMBER) — $($env:GITHUB_SERVER_URL)/$repo/actions/runs/$($env:GITHUB_RUN_ID)"
             "- 主程序打包形态：$(if ($env:SINGLE_FILE -ne 'false') { '单文件（含压缩）' } else { '多文件' })"
             ''
-            '解压后整体放到任意目录，右键 `AccelKit.exe` → 以管理员身份运行；'
-            '`modules\Accelerator\` 必须与 exe 同级保留。详见包内 `README.txt`。'
+            '解压后整体放到任意目录，右键 `AccelKit.exe` → 以管理员身份运行。详见包内 `README.txt`。'
           )
           $notesFile = Join-Path $PWD 'dist/release-notes.md'
           $notes | Out-File -Encoding utf8 $notesFile

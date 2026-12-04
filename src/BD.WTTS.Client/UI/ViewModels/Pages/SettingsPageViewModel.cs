@@ -24,14 +24,6 @@ public sealed partial class SettingsPageViewModel : TabItemViewModel
 
         CheckUpdate_Click = ReactiveCommand.Create(CheckUpdate);
 
-        OpenPluginDirectory_Click = ReactiveCommand.Create<string>(OpenPluginDirectory);
-
-        OpenPluginCacheDirectory_Click = ReactiveCommand.Create<string>(OpenPluginCacheDirectory);
-
-        DeletePlugin_Click = ReactiveCommand.Create<IPlugin>(DeletePlugin);
-
-        SwitchEnablePlugin_Click = ReactiveCommand.Create<PluginResult<IPlugin>>(SwitchEnablePlugin);
-
 #if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
         if (IApplication.IsDesktop())
         {
@@ -144,6 +136,14 @@ public sealed partial class SettingsPageViewModel : TabItemViewModel
     static readonly DirectorySizeMeasurement appDataSize = new(TimeSpan.FromSeconds(30));
     static readonly DirectorySizeMeasurement cacheSize = new(TimeSpan.FromSeconds(30));
     static readonly DirectorySizeMeasurement logSize = new(TimeSpan.FromSeconds(30));
+
+    /// <summary>
+    /// 检查更新（当前版本未接入在线更新源，仅提示无更新）
+    /// </summary>
+    public void CheckUpdate()
+    {
+        Toast.Show(ToastIcon.Info, AppResources.IsExistUpdateFalse);
+    }
 
     internal static async Task<string> GetStorageSizeAsync(string tag)
     {

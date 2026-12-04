@@ -139,14 +139,9 @@
 		<None Include="..\..\ref\FluentAvalonia\LICENSE" TargetPath="licenses\FluentAvalonia\LICENSE" CopyToPublishDirectory="PreserveNewest" />
 	</ItemGroup>
 
-	<!-- Debug discovers these projects' output DLLs rather than linking them into the app. -->
-	<ItemGroup Condition="'$(WttsNativeAot)' == 'true' OR ('$(Configuration)' == 'Debug' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows')">
-		<ProjectReference Include="..\BD.WTTS.Client.Plugins.Accelerator\BD.WTTS.Client.Plugins.Accelerator.csproj" Aliases="AcceleratorPlugin" />
-	</ItemGroup>
-
-	<ItemGroup Condition="'$(WttsNativeAot)' != 'true' AND '$(Configuration)' == 'Debug' AND $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-		<ProjectReference Update="..\BD.WTTS.Client.Plugins.*\*.csproj" ReferenceOutputAssembly="false" Private="false" />
-		<ProjectReference Include="..\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy\BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj" ReferenceOutputAssembly="false" Private="false" />
+	<!-- 加速器模块与主程序合并为单一程序结构：直接静态引用，不再从 modules/ 动态加载 -->
+	<ItemGroup>
+		<ProjectReference Include="..\BD.WTTS.Client.Accelerator\BD.WTTS.Client.Accelerator.csproj" />
 	</ItemGroup>
 
 	<Import Project="..\TFM_NETX_WITH_DESKTOP.props" />

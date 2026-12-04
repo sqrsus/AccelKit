@@ -1,4 +1,3 @@
-using BD.WTTS.Plugins.Abstractions;
 using static BD.WTTS.Startup;
 
 namespace BD.WTTS.UI.Views.Windows;
@@ -150,9 +149,10 @@ public sealed class AppSplashScreen : IApplicationSplashScreen
                     mainWindow.ThrowIsNull();
 
 #pragma warning disable SA1114 // Parameter list should follow declaration
-                    // 只有加速页一个功能页，且它由加速模块注册；这里不再有欢迎/主页。
+                    // 只有加速页一个功能页；它由加速器模块提供，这里不再有欢迎/主页。
+                    var moduleTabItem = Instance.CreateModuleMainTabItem();
                     IViewModelManager.Instance.InitViewModels(
-                    Array.Empty<TabItemViewModel>(),
+                    moduleTabItem is null ? Array.Empty<TabItemViewModel>() : new TabItemViewModel[] { moduleTabItem, },
                     ImmutableArray.Create<TabItemViewModel>(
 #if DEBUG
                     new MenuTabItemViewModel("Debug")

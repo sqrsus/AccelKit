@@ -58,7 +58,6 @@
     <File Path="src/ImplicitUsings.MSEX.cs" />
     <File Path="src/ImplicitUsings.Nito.cs" />
     <File Path="src/ImplicitUsings.NLog.cs" />
-    <File Path="src/ImplicitUsings.Plugins.cs" />
     <File Path="src/ImplicitUsings.Quartz.cs" />
     <File Path="src/ImplicitUsings.ReactiveUI.cs" />
     <File Path="src/ImplicitUsings.Repositories.cs" />
@@ -151,9 +150,8 @@
     <Project Path="ref/WTTS.MicroServices.ClientSDK/src/BD.WTTS.Primitives.ViewModels/BD.WTTS.Primitives.ViewModels.csproj" />
     <Project Path="ref/WTTS.MicroServices.ClientSDK/src/BD.WTTS.Primitives/BD.WTTS.Primitives.csproj" />
   </Folder>
-  <Folder Name="/5.Plugins/">
-    <Project Path="src/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy/BD.WTTS.Client.Plugins.Accelerator.ReverseProxy.csproj" />
-    <Project Path="src/BD.WTTS.Client.Plugins.Accelerator/BD.WTTS.Client.Plugins.Accelerator.csproj" />
+  <Folder Name="/5.Modules/">
+    <Project Path="src/BD.WTTS.Client.Accelerator/BD.WTTS.Client.Accelerator.csproj" />
   </Folder>
   <Folder Name="/6.Tools/">
     <Project Path="ref/Common/src/BD.Common.Settings.V4.SourceGenerator.Tools/BD.Common.Settings.V4.SourceGenerator.Tools.csproj" />

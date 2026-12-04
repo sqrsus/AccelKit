@@ -55,7 +55,7 @@
   </Target>
 
   <Target Name="WttsArchiveNativeSymbols" AfterTargets="ComputeFilesToPublish"
-          Condition="('$(WttsNativeAot)' == 'true' AND '$(PublishAot)' == 'true') OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia.App' OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Plugins.Accelerator.ReverseProxy'">
+          Condition="('$(WttsNativeAot)' == 'true' AND '$(PublishAot)' == 'true') OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia.App' OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Accelerator'">
     <PropertyGroup>
       <_WttsNativeSymbolsDirectory Condition="'$(ArtifactsPath)' != ''">$(ArtifactsPath)/symbols/$(MSBuildProjectName)/$(RuntimeIdentifier)/</_WttsNativeSymbolsDirectory>
       <_WttsNativeSymbolsDirectory Condition="'$(_WttsNativeSymbolsDirectory)' == ''">$(BaseOutputPath)native-symbols/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)/</_WttsNativeSymbolsDirectory>
@@ -134,7 +134,7 @@
     <TargetFrameworks>$([MSBuild]::Unescape($([System.Text.RegularExpressions.Regex]::Replace('$(TargetFrameworks)', 'net[0-9.]+-(?!macos)[^;]+;?', '').TrimEnd(';'))))</TargetFrameworks>
   </PropertyGroup>
 
-  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia' OR ($([System.String]::Copy('$(MSBuildProjectName)').StartsWith('BD.WTTS.Client.Plugins.')) AND '$(MSBuildProjectName)' != 'BD.WTTS.Client.Plugins.Accelerator.ReverseProxy' AND '$(MSBuildProjectName)' != 'BD.WTTS.Client.Plugins.Update')">
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia' OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Accelerator'">
     <Compile Include="$(MSBuildThisFileDirectory)src\FluentAvaloniaAliases.cs" Link="Properties\FluentAvaloniaAliases.cs" />
   </ItemGroup>
   <PropertyGroup>
@@ -199,7 +199,7 @@
        Change the final copy metadata before the SDK checks duplicate destinations. -->
   <Target Name="WttsPlaceWindowsNativeDependencies" AfterTargets="ComputeFilesToPublish"
           BeforeTargets="_HandleFileConflictsForPublish"
-          Condition="'$(WttsNativeAot)' == 'true' AND '$(PublishAot)' == 'true' AND $(RuntimeIdentifier.StartsWith('win-')) AND ('$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia.App' OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Plugins.Accelerator.ReverseProxy')">
+          Condition="'$(WttsNativeAot)' == 'true' AND '$(PublishAot)' == 'true' AND $(RuntimeIdentifier.StartsWith('win-')) AND ('$(MSBuildProjectName)' == 'BD.WTTS.Client.Avalonia.App' OR '$(MSBuildProjectName)' == 'BD.WTTS.Client.Accelerator')">
     <ItemGroup>
       <!-- These project-content dependencies only provide x64 Windows DLLs. -->
       <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'$(RuntimeIdentifier)' == 'win-arm64' AND ('%(ResolvedFileToPublish.RelativePath)' == 'steam_api64.dll' OR '%(ResolvedFileToPublish.RelativePath)' == 'xunyoucall64.dll')" />

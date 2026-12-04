@@ -8,9 +8,6 @@ sealed partial class Program : Startup
 
     public Program(string[]? args = null) : base(args)
     {
-#if WTTS_NATIVE_AOT
-        RegisterBuiltInPlugins();
-#endif
 #if DEBUG
         Console.WriteLine("args: ");
         if (args != null)
@@ -22,8 +19,7 @@ sealed partial class Program : Startup
     }
 
     protected override void ConfigureRequiredServices(IServiceCollection services)
-    {
-        services.AddSingleton(_ => UI.App.Instance);
+    {        services.AddSingleton(_ => UI.App.Instance);
         services.AddSingleton<Startup>(this);
 
 #if WINDOWS
@@ -161,24 +157,7 @@ sealed partial class Program : Startup
             services.TryAddMicroServiceClient();
 
 #if !WTTS_NATIVE_AOT
-            services.AddAutoMapper(cfg =>
-            {
-                if (TryGetPlugins(out var plugins))
-                {
-                    foreach (var plugin in plugins)
-                    {
-                        try
-                        {
-                            plugin.OnAddAutoMapper(cfg);
-                        }
-                        catch (Exception ex)
-                        {
-                            GlobalExceptionHandler.Handler(ex,
-                                $"{plugin.UniqueEnglishName}{nameof(plugin.OnAddAutoMapper)}");
-                        }
-                    }
-                }
-            });
+            services.AddAutoMapper(_ => { });
 #endif
 
             // 业务平台用户管理
@@ -230,6 +209,28 @@ sealed partial class Program : Startup
 #endif
     }
 
+
+    #region 加速器模块接入
+
+    protected override IEnumerable<(Action<IServiceCollection>? @delegate, bool isInvalid, string name)>? GetModuleConfiguration(bool directoryExists)
+        => AcceleratorModule.GetConfiguration(directoryExists);
+
+    protected override void ConfigureModuleDemandServices(IServiceCollection services)
+        => AcceleratorModule.ConfigureDemandServices(services, this);
+
+    protected override void ConfigureModuleRequiredServices(IServiceCollection services)
+        => AcceleratorModule.ConfigureRequiredServices(services, this);
+
+    protected internal override ValueTask InitializeModuleAsync()
+        => AcceleratorModule.InitializeOnStartupAsync();
+
+    protected internal override TabItemViewModel? CreateModuleMainTabItem()
+        => AcceleratorModule.CreateMenuTabItem();
+
+    protected override ValueTask OnModuleExitAsync()
+        => AcceleratorModule.OnExitAsync();
+
+    #endregion
 
     sealed class Essentials_AppVerS : IApplicationVersionService
     {

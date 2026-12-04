@@ -59,22 +59,12 @@ public sealed partial class DebugPageViewModel : TabItemViewModel
             case "asm":
                 ConsoleLogs.Replace(string.Join(Environment.NewLine, AppDomain.CurrentDomain.GetAssemblies().Select(x => x.FullName).OrderBy(x => x)));
                 break;
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-            case "plu":
-                ConsoleLogs.Replace(Startup.Instance.TryGetPlugins(out var loadedPlugins)
-                    ? string.Join(Environment.NewLine, loadedPlugins.Select(x => x.GetType().Assembly.FullName).OrderBy(x => x))
-                    : null);
-                break;
-#endif
             case "acc":
                 try
                 {
-                    var accelerator = Startup.Instance.TryGetPlugins(out var plugins)
-                        ? plugins.FirstOrDefault(x => x.UniqueEnglishName == AssemblyInfo.Accelerator)
-                        : null;
-                    if (accelerator == null)
-                        throw new InvalidOperationException("Accelerator plugin is not enabled.");
-                    await accelerator.OnCommandRun("start");
+                    var proxyService = Ioc.Get_Nullable<IProxyService>()
+                        ?? throw new InvalidOperationException("Proxy service is not available.");
+                    await proxyService.StartOrStopProxyService(true);
                 }
                 catch (Exception ex)
                 {

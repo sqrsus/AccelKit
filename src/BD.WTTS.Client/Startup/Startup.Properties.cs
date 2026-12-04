@@ -74,12 +74,6 @@ partial class Startup // Properties
     /// </summary>
     public HashSet<string> InvalidConfigurationFileNames { get; private set; } = new();
 
-    /// <summary>
-    /// 存在重复的插件列表，无重复则为 <see langword="null"/>
-    /// <para>string = 重复的 Id 或者 UniqueEnglishName</para>
-    /// </summary>
-    public Dictionary<PluginRepetitionType, Dictionary<string, IPlugin>>? RepetitivePlugins { get; private set; }
-
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     async ValueTask DisposeAppAsync()
     {
@@ -123,57 +117,6 @@ partial class Startup // Properties
 
     /// <inheritdoc cref="AppServicesLevel.IPCRoot"/>
     public bool HasIPCRoot { get; private set; }
-
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-    /// <summary>
-    /// 是否已加载插件
-    /// </summary>
-    public bool HasPlugins { get; private set; }
-
-    /// <summary>
-    /// 当前加载的插件集合
-    /// </summary>
-    IReadOnlyCollection<IPlugin>? plugins;
-
-    /// <summary>
-    /// 当前所有的插件集合，包含禁用的插件
-    /// </summary>
-    IReadOnlyCollection<PluginResult<IPlugin>>? pluginResults;
-#endif
-
-    /// <summary>
-    /// 尝试获取已加载的插件集合
-    /// </summary>
-    /// <param name="plugins"></param>
-    /// <returns></returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool TryGetPlugins([NotNullWhen(true)] out IReadOnlyCollection<IPlugin>? plugins)
-    {
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        plugins = this.plugins;
-        return HasPlugins;
-#else
-        plugins = default;
-        return default;
-#endif
-    }
-
-    /// <summary>
-    /// 尝试获取所有的插件集合
-    /// </summary>
-    /// <param name="plugins"></param>
-    /// <returns></returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool TryGetPluginResults([NotNullWhen(true)] out IReadOnlyCollection<PluginResult<IPlugin>>? pluginResults)
-    {
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        pluginResults = this.pluginResults;
-        return HasPlugins;
-#else
-        pluginResults = default;
-        return default;
-#endif
-    }
 
     readonly TaskCompletionSource waitConfiguredServices = new();
 

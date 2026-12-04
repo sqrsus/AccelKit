@@ -130,7 +130,7 @@ public sealed class IPCSubProcessServiceImpl : IPCSubProcessService
         while (directory != null && !File.Exists(Path.Combine(directory.FullName, "WattToolkit.slnx")))
             directory = directory.Parent;
         if (directory != null)
-            debugAcceleratorPath = Path.Combine(directory.FullName, "src", "BD.WTTS.Client.Plugins.Accelerator.ReverseProxy", "bin", "Debug", $"net{Environment.Version.Major}.{Environment.Version.Minor}", OperatingSystem.IsWindows() ? "AccelKit.Accelerator.exe" : "AccelKit.Accelerator");
+            debugAcceleratorPath = Path.Combine(directory.FullName, "src", "BD.WTTS.Client.Accelerator", "bin", "Debug", $"net{Environment.Version.Major}.{Environment.Version.Minor}", OperatingSystem.IsWindows() ? "AccelKit.Accelerator.exe" : "AccelKit.Accelerator");
 #endif
         return IsAllowedPeerPath(procPath, fn, debugAcceleratorPath) ||
             IsAllowedLinuxBundledHost(procPath, fn, proc.Id) ||

@@ -323,23 +323,6 @@ public sealed partial class IPCMainProcessServiceImpl : IPCMainProcessService
                 }
                 return;
         }
-
-        if (Startup.Instance.TryGetPlugins(out var plugins))
-        {
-            foreach (var plugin in plugins)
-            {
-                if (plugin.UniqueEnglishName != moduleName)
-                    continue;
-                try
-                {
-                    await plugin.OnPeerConnected(isReconnected);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "IpcProvider_PeerConnected fail.");
-                }
-            }
-        }
     }
 
     readonly HashSet<int> peerHashCodes = new();
@@ -503,23 +486,6 @@ public sealed partial class IPCMainProcessServiceImpl : IPCMainProcessService
             RegisterService(hostsFileService);
 #endif
         RegisterService<IPCToastService>(this);
-
-        var s = Startup.Instance;
-        if (s.TryGetPlugins(out var plugins))
-        {
-
-            foreach (var plugin in plugins)
-            {
-                try
-                {
-                    plugin.ConfigureServices(ipcProvider!, s);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Plugin {name} IPC registration failed.", plugin.UniqueEnglishName);
-                }
-            }
-        }
     }
 
     /// <summary>

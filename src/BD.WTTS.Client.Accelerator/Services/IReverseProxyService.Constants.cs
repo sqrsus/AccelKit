@@ -1,0 +1,253 @@
+#if APP_REVERSE_PROXY
+
+using InstanceReverseProxyService = BD.WTTS.Services.Implementation.YarpReverseProxyServiceImpl;
+
+#else
+using InstanceReverseProxyService = BD.WTTS.Services.IReverseProxyService;
+#endif
+
+// ReSharper disable once CheckNamespace
+namespace BD.WTTS.Services;
+
+/// <summary>
+/// 反向代理服务
+/// <para>与主程序同进程实现；启动参数与状态查询均在本进程内完成。</para>
+/// </summary>
+public partial interface IReverseProxyService : IDisposable
+{
+    /// <summary>
+    /// 反向代理的常量与配置项，在插件中由 IPC 远程调用给子进程
+    /// </summary>
+    static class Constants
+    {
+        internal static InstanceReverseProxyService Instance => Ioc.Get<InstanceReverseProxyService>();
+
+        public const ExternalProxyType DefaultTwoLevelAgentProxyType = ExternalProxyType.Socks5;
+
+        public static IPAddress DefaultProxyIp => IPAddress.Any;
+    }
+
+    /// <summary>
+    /// 当前代理服务是否正在运行
+    /// </summary>
+    bool ProxyRunning { get; }
+
+    /// <summary>
+    /// 启动代理服务
+    /// </summary>
+    Task<StartProxyResult> StartProxyAsync(byte[] reverseProxySettings);
+
+    /// <summary>
+    /// 退出进程
+    /// </summary>
+    void Exit();
+
+    /// <summary>
+    /// 停止代理服务
+    /// </summary>
+    /// <returns></returns>
+    Task StopProxyAsync();
+
+#if DEBUG
+
+    string GetDebugString()
+    {
+        return $"Pid: {Environment.ProcessId}, Exe: {Environment.ProcessPath}, Asm: {Assembly.GetAssembly(GetType())?.FullName}";
+    }
+
+    Task<StartProxyResult> GetDebugString2()
+    {
+        StartProxyResult r = new(StartProxyResultCode.Exception, new Exception("aaaa").ToString());
+        return Task.FromResult(r);
+    }
+
+#endif
+}
+
+/// <summary>
+/// 反向代理服务的设置项
+/// </summary>
+public partial interface IReverseProxySettings
+{
+    /// <summary>
+    /// 当前勾选的加速项目组
+    /// </summary>
+    IReadOnlyCollection<AccelerateProjectDTO>? ProxyDomains { get; set; }
+
+    /// <summary>
+    /// 代理服务器端口号
+    /// </summary>
+    ushort ProxyPort { get; set; }
+
+    /// <summary>
+    /// 代理服务器 IP 地址
+    /// </summary>
+    IPAddress ProxyIp { get; set; }
+
+    /// <summary>
+    /// 代理模式
+    /// </summary>
+    ProxyMode ProxyMode { get; set; }
+
+    #region TwoLevelAgent(二级代理)
+
+    bool TwoLevelAgentEnable { get; set; }
+
+    ExternalProxyType TwoLevelAgentProxyType { get; set; }
+
+    string? TwoLevelAgentIp { get; set; }
+
+    ushort TwoLevelAgentPortId { get; set; }
+
+    string? TwoLevelAgentUserName { get; set; }
+
+    string? TwoLevelAgentPassword { get; set; }
+
+    #endregion TwoLevelAgent(二级代理)
+
+    string? ProxyDNSAddresses { get; set; }
+
+    /// <summary>
+    /// 是否支持 IPv6
+    /// </summary>
+    bool IsSupportIpv6 { get; set; }
+
+    /// <summary>
+    /// 服务端代理令牌
+    /// </summary>
+    string? ServerSideProxyToken { get; set; }
+
+    /// <summary>
+    /// 需要做 ClientHello 分片的主机列表，分号分隔；为空表示不分片
+    /// </summary>
+    string? SniFragmentHosts { get; set; }
+}
+
+[MP2Obj(GenerateType.VersionTolerant, SerializeLayout.Explicit)]
+public readonly partial record struct ReverseProxySettings(
+    [property: MP2Key(0)]
+    IReadOnlyCollection<AccelerateProjectDTO>? ProxyDomains,
+    [property:MP2Key(4)]
+    ushort ProxyPort,
+    [property:MP2Key(5)]
+    string? ProxyIp,
+    [property:MP2Key(6)]
+    ProxyMode ProxyMode,
+    [property:MP2Key(12)]
+    bool TwoLevelAgentEnable,
+    [property:MP2Key(13)]
+    ExternalProxyType TwoLevelAgentProxyType,
+    [property:MP2Key(14)]
+    string? TwoLevelAgentIp,
+    [property:MP2Key(15)]
+    ushort TwoLevelAgentPortId,
+    [property:MP2Key(16)]
+    string? TwoLevelAgentUserName,
+    [property:MP2Key(17)]
+    string? TwoLevelAgentPassword,
+    [property:MP2Key(18)]
+    string? ProxyDNS,
+    [property:MP2Key(19)]
+    bool IsSupportIpv6,
+    [property:MP2Key(22)]
+    string? ServerSideProxyToken,
+    /// <summary>
+    /// 需要做 ClientHello 分片的主机列表，分号分隔；为空表示不分片
+    /// </summary>
+    [property:MP2Key(23)]
+    string? SniFragmentHosts)
+{
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal IPAddress GetProxyIp() => GetProxyIp(ProxyIp);
+
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static string GetTwoLevelAgentIp(string? twoLevelAgentIp)
+    {
+        var result = IPAddress2.TryParse(twoLevelAgentIp, out var twoLevelAgentIp_) ?
+            twoLevelAgentIp_.ToString() : IPAddress.Loopback.ToString();
+        return result;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static IPAddress GetProxyIp(string? proxyIp)
+    {
+        var result = IPAddress2.TryParse(proxyIp, out var ip) ? ip : IPAddress.Any;
+        return result;
+    }
+
+#if APP_REVERSE_PROXY
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void SetValue(IReverseProxySettings settings)
+    {
+        settings.ProxyDomains = ProxyDomains;
+        settings.ProxyPort = ProxyPort == default ? ReverseProxyServiceImpl.DefaultProxyPort : ProxyPort;
+        settings.ProxyIp = GetProxyIp();
+        settings.ProxyMode = ProxyMode;
+        settings.TwoLevelAgentEnable = TwoLevelAgentEnable;
+        settings.TwoLevelAgentProxyType = TwoLevelAgentProxyType;
+        settings.TwoLevelAgentIp = TwoLevelAgentIp;
+        settings.TwoLevelAgentPortId = TwoLevelAgentPortId;
+        settings.TwoLevelAgentUserName = TwoLevelAgentUserName;
+        settings.TwoLevelAgentPassword = TwoLevelAgentPassword;
+        settings.ProxyDNSAddresses = ProxyDNS;
+        settings.IsSupportIpv6 = IsSupportIpv6;
+        settings.ServerSideProxyToken = ServerSideProxyToken;
+        settings.SniFragmentHosts = SniFragmentHosts;
+    }
+#endif
+}
+
+/// <summary>
+/// 启动代理结果状态码
+/// </summary>
+public enum StartProxyResultCode : byte
+{
+    /// <summary>
+    /// Ipc 调用失败时候将返回默认值，或显示设置的默认值
+    /// </summary>
+    IpcCallFailOrDefault = default,
+
+    /// <summary>
+    /// 成功
+    /// </summary>
+    Ok = 121,
+
+    /// <summary>
+    /// 反序列化 <see cref="ReverseProxySettings"/> 失败
+    /// </summary>
+    DeserializeReverseProxySettingsFail,
+
+    /// <summary>
+    /// 出现未处理的异常
+    /// </summary>
+    Exception,
+
+    /// <summary>
+    /// 绑定端口错误
+    /// </summary>
+    BindPortError,
+
+    /// <summary>Socket listener access was denied or its address is already in use.</summary>
+    ListenerBindFailed = 131,
+
+    /// <summary>
+    /// 早期 Windows 版本且缺少 Windows 更新补丁，Icu 存在 Bug 导致，要么更新操作系统，要么更改配置使用 NLS 重启程序
+    /// <para>https://learn.microsoft.com/zh-cn/dotnet/core/extensions/globalization-icu#use-nls-instead-of-icu</para>
+    /// </summary>
+    IcuTestFail = 127, // 值与 Mobius 保持一致
+}
+
+/// <summary>
+/// 启动代理结果
+/// </summary>
+/// <param name="Code">状态码</param>
+/// <param name="Exception">未处理的异常</param>
+public readonly record struct StartProxyResult(StartProxyResultCode Code, string? Exception)
+{
+    public static implicit operator bool(StartProxyResult result) => result.Code == StartProxyResultCode.Ok;
+
+    public static implicit operator StartProxyResult(StartProxyResultCode code) => new(code, default);
+
+    public static implicit operator StartProxyResult(Exception? exception) => exception == null ? new(StartProxyResultCode.Ok, default) : new(StartProxyResultCode.Exception, exception.ToString());
+}

@@ -6,8 +6,7 @@ partial class Startup // 配置 Host
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     protected void RunUIApplication(
         AppServicesLevel? level = null,
-        Func<string>? sendMessage = null,
-        params string[] loadModules)
+        Func<string>? sendMessage = null)
     {
 #if DEBUG
         var consoleTitle = AssemblyInfo.CUSTOM_URL_SCHEME_NAME;
@@ -59,66 +58,6 @@ partial class Startup // 配置 Host
         else
             @delegate += @delegate1;
         ResourceService.InitializeLanguage(uiSettings?.CurrentValue.Language);
-
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        if (IsMainProcess || HasIPCRoot || loadModules.Length != 0)
-        {
-            var pluginResults = PluginsCore.InitPlugins(generalSettings?.CurrentValue.DisablePlugins, loadModules);
-            var plugins = pluginResults?.Where(x => !x.IsDisable).Select(x => x.Data).ToHashSet();
-            HasPlugins = plugins.Any_Nullable();
-            if (HasPlugins)
-            {
-                var pluginIds = new HashSet<Guid>();
-                var pluginUniqueEnglishNames = new HashSet<string>();
-                Dictionary<string, IPlugin>? pluginRepetitionIds = null;
-                Dictionary<string, IPlugin>? pluginRepetitionUniqueEnglishNames = null;
-                Dictionary<PluginRepetitionType, Dictionary<string, IPlugin>>? repetitivePlugins = null;
-                void AddRepetition(PluginRepetitionType key, Dictionary<string, IPlugin> value)
-                {
-                    repetitivePlugins ??= new();
-                    if (!repetitivePlugins.ContainsKey(key))
-                        repetitivePlugins.Add(key, value);
-                }
-                void AddRepetitionId(IPlugin plugin)
-                {
-                    pluginRepetitionIds ??= new();
-                    AddRepetition(PluginRepetitionType.Id, pluginRepetitionIds);
-                    pluginRepetitionIds.Add(plugin.Id.ToString(), plugin);
-                }
-                void AddRepetitionUniqueEnglishName(IPlugin plugin)
-                {
-                    pluginRepetitionUniqueEnglishNames ??= new();
-                    AddRepetition(PluginRepetitionType.UniqueEnglishName, pluginRepetitionUniqueEnglishNames);
-                    pluginRepetitionUniqueEnglishNames.Add(plugin.UniqueEnglishName, plugin);
-                }
-                foreach (var item in plugins!)
-                {
-                    var isRepetition = false;
-                    if (!pluginIds.Add(item.Id))
-                    {
-                        isRepetition = true;
-                        AddRepetitionId(item);
-                    }
-                    if (!pluginUniqueEnglishNames.Add(item.UniqueEnglishName))
-                    {
-                        isRepetition = true;
-                        AddRepetitionUniqueEnglishName(item);
-                    }
-                    if (isRepetition)
-                    {
-                        pluginResults!.RemoveWhere(x => x.Data == item && !x.IsDisable);
-                        plugins.Remove(item);
-                    }
-                }
-                RepetitivePlugins = repetitivePlugins;
-                this.plugins = plugins;
-            }
-            this.pluginResults = pluginResults;
-#if STARTUP_WATCH_TRACE || DEBUG
-            WatchTrace.Record("InitPlugins");
-#endif
-        }
-#endif
 
         if (IsMainProcess)
         {
@@ -191,36 +130,33 @@ partial class Startup // 配置 Host
 
         #region 初始化【配置/设置】 Settings/Configuration
 
-        if (TryGetPlugins(out var plugins_cfg))
+#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
+        if (IsMainProcess)
         {
-            foreach (var plugin in plugins_cfg)
+            try
             {
-                try
+                var module_cfg = GetModuleConfiguration(directoryExists);
+                if (module_cfg != default)
                 {
-                    directoryExists = ISettings.DirectoryExists(plugin.AppDataDirectory);
-                    var plugin_cfg = plugin.GetConfiguration(directoryExists);
-                    if (plugin_cfg != default)
+                    foreach (var item in module_cfg)
                     {
-                        foreach (var item in plugin_cfg)
+                        if (item.isInvalid)
                         {
-                            if (item.isInvalid)
-                            {
-                                InvalidConfigurationFileNames.Add(item.name);
-                            }
-                            if (item.@delegate != null)
-                            {
-                                @delegate += item.@delegate;
-                            }
+                            InvalidConfigurationFileNames.Add(item.name);
+                        }
+                        if (item.@delegate != null)
+                        {
+                            @delegate += item.@delegate;
                         }
                     }
                 }
-                catch (Exception ex)
-                {
-                    GlobalExceptionHandler.Handler(ex,
-                        $"{plugin.UniqueEnglishName}{nameof(IPlugin.GetConfiguration)}");
-                }
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.Handler(ex, nameof(GetModuleConfiguration));
             }
         }
+#endif
 
         Configuration = @delegate;
 
@@ -395,29 +331,26 @@ partial class Startup // 配置 Host
 #endif
 
 #if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        if (TryGetPlugins(out var plugins))
+        if (IsMainProcess)
         {
-            foreach (var plugin in plugins)
+            try
             {
-                try
-                {
-                    plugin.ConfigureDemandServices(services, this);
-                }
-                catch (Exception ex)
-                {
-                    GlobalExceptionHandler.Handler(ex, $"{plugin.UniqueEnglishName}.ConfigureDemandServices");
-                }
-                try
-                {
-                    plugin.ConfigureRequiredServices(services, this);
-                }
-                catch (Exception ex)
-                {
-                    GlobalExceptionHandler.Handler(ex, $"{plugin.UniqueEnglishName}.ConfigureRequiredServices");
-                }
+                ConfigureModuleDemandServices(services);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.Handler(ex, nameof(ConfigureModuleDemandServices));
+            }
+            try
+            {
+                ConfigureModuleRequiredServices(services);
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.Handler(ex, nameof(ConfigureModuleRequiredServices));
             }
 #if STARTUP_WATCH_TRACE || DEBUG
-            WatchTrace.Record("DI.Plugins.ConfigureServices");
+            WatchTrace.Record("DI.Module.ConfigureServices");
 #endif
         }
 #endif

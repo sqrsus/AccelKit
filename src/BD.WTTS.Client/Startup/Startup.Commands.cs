@@ -209,24 +209,6 @@ partial class Startup // 自定义控制台命令参数
 #endif
                     ipcProvider.CreateIpcJoint<IPCPlatformService>(platformService);
                     ipcProvider.CreateIpcJoint(hostsFileService);
-
-                    var s = Startup.Instance;
-                    if (s.TryGetPlugins(out var plugins))
-                    {
-
-                        foreach (var plugin in plugins)
-                        {
-                            try
-                            {
-                                plugin.ConfigureServices(ipcProvider!, s);
-                            }
-                            catch (Exception ex)
-                            {
-                                //GlobalExceptionHandler.Handler(ex, $"{plugin.UniqueEnglishName}.ConfigureRequiredServices");
-                            }
-                        }
-                    }
-
                 }, [n, p.ToString()]);
 
                 return exitCode;
@@ -240,59 +222,6 @@ partial class Startup // 自定义控制台命令参数
         });
         rootCommand.Subcommands.Add(sudo);
 #endif
-
-        // -clt plugins -l {AppServicesLevel} -m {插件名} -n {PipeName} -p {ProcessId} -a {插件需要解析的参数}
-        var plugins_l = new Option<uint>("-l")
-        {
-            Description = "AppServicesLevel",
-        };
-        var plugins_m = new Option<string>("-m")
-        {
-            Description = Strings.L10nCore_CmdModuleName,
-        };
-        var plugins_a = new Option<string>("-a")
-        {
-            Description = Strings.L10nCore_CmdModuleArgs,
-        };
-        var plugins_n = new Option<string>(IPlatformService.IPCRoot.args_PipeName)
-        {
-            Description = Strings.L10nCore_CmdPipeName,
-        };
-        var plugins_p = new Option<string>(IPlatformService.IPCRoot.args_ProcessId)
-        {
-            Description = Strings.L10nCore_CmdProcessId,
-        };
-        var plugins = new Command("plugins", Strings.L10nCore_CmdPluginIpc)
-        {
-            plugins_l, plugins_m, plugins_a, plugins_n, plugins_p,
-        };
-        plugins.SetAction(async parseResult =>
-        {
-            var l = parseResult.GetValue(plugins_l);
-            string m = parseResult.GetValue(plugins_m) ?? "";
-            var a = parseResult.GetValue(plugins_a);
-            var n = parseResult.GetValue(plugins_n);
-            var p = parseResult.GetValue(plugins_p);
-
-            if (string.IsNullOrWhiteSpace(n) ||
-                string.IsNullOrWhiteSpace(p))
-                return (int)CommandExitCode.HttpStatusBadRequest;
-
-            var level = (AppServicesLevel)l;
-            RunUIApplication(level, loadModules: m);
-            await WaitConfiguredServices;
-
-            if (!TryGetPlugins(out var plugins))
-                return (int)CommandExitCode.GetPluginsFail;
-
-            var plugin = plugins.FirstOrDefault(x => x.UniqueEnglishName == m);
-            if (plugin == null)
-                return (int)CommandExitCode.GetPluginFail;
-
-            var exitCode = await plugin.RunSubProcessMainAsync(m, n, p, a);
-            return exitCode;
-        });
-        rootCommand.Subcommands.Add(plugins);
 
         //        // -clt types
         //        var types = new Command("types", "显示所有类型")

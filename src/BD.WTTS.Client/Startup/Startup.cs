@@ -566,20 +566,13 @@ Failed to initialize FileSystem, access denied.
 
             var exitCode = rootCommand.Parse(args).InvokeAsync().GetAwaiter().GetResult();
 
-            if (TryGetPlugins(out var plugins))
+            try
             {
-                foreach (var plugin in plugins)
-                {
-                    try
-                    {
-                        await plugin.OnExit();
-                    }
-                    catch (Exception ex)
-                    {
-                        GlobalExceptionHandler.Handler(ex,
-                            $"{plugin.UniqueEnglishName}{nameof(IPlugin.OnExit)}");
-                    }
-                }
+                await OnModuleExitAsync();
+            }
+            catch (Exception ex)
+            {
+                GlobalExceptionHandler.Handler(ex, nameof(OnModuleExitAsync));
             }
 
             return exitCode;

@@ -8,10 +8,9 @@ public class MenuTabItemViewModel : TabItemViewModel, IExplicitHasValue
 {
     string DebuggerDisplay => $"{Id} - {Name}";
 
-    public MenuTabItemViewModel(IPlugin plugin, string resourceKeyOrName)
+    public MenuTabItemViewModel(string moduleName, string resourceKeyOrName)
     {
-        var pluginUniqueEnglishName = plugin.UniqueEnglishName;
-        Id = $"{pluginUniqueEnglishName}-{resourceKeyOrName}";
+        Id = $"{moduleName}-{resourceKeyOrName}";
         ResourceKeyOrName = resourceKeyOrName;
     }
 

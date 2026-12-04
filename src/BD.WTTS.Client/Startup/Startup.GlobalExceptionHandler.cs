@@ -89,42 +89,6 @@ partial class Startup // 全局异常处理
 #endif
             Logger.Error(ex, message, args);
 
-#if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-
-            Startup? s;
-            try
-            {
-                s = Instance;
-            }
-            catch
-            {
-                s = null;
-            }
-
-            if (s != null)
-            {
-                if (s.TryGetPlugins(out var plugins))
-                {
-                    foreach (var plugin in plugins)
-                    {
-                        try
-                        {
-                            plugin.OnUnhandledException(ex, name, isTerminating);
-                        }
-                        catch (Exception ex_plugin)
-                        {
-#if DEBUG
-                            Console.WriteLine("(App)Close exception when OnUnhandledException");
-                            Console.WriteLine(ex_plugin);
-#endif
-                            Logger.Error(ex_plugin,
-                                "(App)Close exception when OnUnhandledException");
-                        }
-                    }
-                }
-            }
-#endif
-
 #if WINDOWS
             if (isTerminating == true)
             {

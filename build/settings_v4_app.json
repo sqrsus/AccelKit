@@ -692,8 +692,8 @@
       "Usings": ""
     },
     "ProxySettings": {
-      "ClassFilePath": "..\\src\\BD.WTTS.Client.Plugins.Accelerator\\Settings",
-      "InterfaceFilePath": "..\\src\\BD.WTTS.Client.Plugins.Accelerator\\Settings\\Abstractions",
+      "ClassFilePath": "..\\src\\BD.WTTS.Client.Accelerator\\Settings",
+      "InterfaceFilePath": "..\\src\\BD.WTTS.Client.Accelerator\\Settings\\Abstractions",
       "Properties": [
         {
           "TypeName": "bool",

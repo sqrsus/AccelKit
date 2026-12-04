@@ -28,7 +28,6 @@
             Theme="{StaticResource TabStripStyle}">
             <TabStripItem Content="{x:Static spp:Strings.Settings_General}" />
             <TabStripItem Content="{x:Static spp:Strings.Settings_UI}" />
-            <TabStripItem Content="{x:Static spp:Strings.Settings_Plugin}" />
             <TabStripItem Content="{x:Static spp:Strings.About}" />
         </TabStrip>
     </spp:PageBase.TabContent>
@@ -87,11 +86,6 @@
         <ContentControl Classes="settings-section">
             <ContentControl.Template>
                 <ControlTemplate><spp:Settings_UI /></ControlTemplate>
-            </ContentControl.Template>
-        </ContentControl>
-        <ContentControl Classes="settings-section">
-            <ContentControl.Template>
-                <ControlTemplate><spp:Settings_Plugin /></ControlTemplate>
             </ContentControl.Template>
         </ContentControl>
         <ContentControl Classes="settings-section">

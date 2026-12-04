@@ -1,8 +1,6 @@
 #if !ANDROID && !IOS
-#if APP_REVERSE_PROXY
 using System.Buffers;
 using System.Text.Unicode;
-#endif
 
 // ReSharper disable once CheckNamespace
 namespace BD.WTTS.Services;
@@ -94,51 +92,12 @@ partial class LogConsoleService
 
     #region 服务进程部分
 
-    static readonly string _messagePadding = new string(' ', 6);
-    static readonly string _newLineWithMessagePadding = Environment.NewLine + _messagePadding;
+    /// <summary>
+    /// 加速器进程日志的环形缓冲
+    /// <para>单进程架构下由 <see cref="Utf8StringLogger"/> 直接写入，界面通过 <c>IReverseProxyService.GetLogUpdateAsync</c> 增量读取</para>
+    /// </summary>
+    internal static readonly Source Builder = new();
 
-    static byte[] CreateDefaultLogMessage(string logName, int eventId, string? message, Exception? exception)
-    {
-        // https://github.com/dotnet/extensions/blob/v3.1.5/src/Logging/Logging.Console/src/ConsoleLogger.cs
-        // TODO: 对比 SimpleConsoleFormatter 实现带 Color 的版本
-        // https://github.com/dotnet/runtime/blob/v9.0.0-preview.7.24405.7/src/libraries/Microsoft.Extensions.Logging.Console/src/SimpleConsoleFormatter.cs
-
-        StringBuilder builder = new();
-        CreateDefaultLogMessage(builder, logName, eventId, message, exception);
-        return Encoding.UTF8.GetBytes(builder.ToString());
-    }
-
-    static void CreateDefaultLogMessage(StringBuilder logBuilder, string logName, int eventId, string? message, Exception? exception)
-    {
-        // Example:
-        // INFO: ConsoleApp.Program[10]
-        //       Request received
-
-        // category and event id
-        logBuilder.Append(logName);
-        logBuilder.Append('[');
-        logBuilder.Append(eventId);
-        logBuilder.AppendLine("]");
-
-        if (!string.IsNullOrEmpty(message))
-        {
-            // message
-            logBuilder.Append(_messagePadding);
-
-            var len = logBuilder.Length;
-            logBuilder.AppendLine(message);
-            logBuilder.Replace(Environment.NewLine, _newLineWithMessagePadding, len, message.Length);
-        }
-
-        // Example:
-        // System.InvalidOperationException
-        //    at Namespace.Class.Function() in File:line X
-        if (exception != null)
-            // exception message
-            logBuilder.AppendLine(exception.ToString());
-    }
-
-#if APP_REVERSE_PROXY
     static void CaptureProxyLog(LogLevel logLevel, string logName, string? message, Exception? exception)
     {
         // Layout = "
@@ -191,11 +150,6 @@ partial class LogConsoleService
         var start = span.Length - maxCharacters;
         return span[(char.IsLowSurrogate(span[start]) ? start + 1 : start)..];
     }
-#endif
-
-#if APP_REVERSE_PROXY
-    internal static readonly Source Builder = new();
-#endif
 
     internal sealed class Utf8StringLogger(string name) : ILogger
     {
@@ -229,19 +183,7 @@ partial class LogConsoleService
             if (!string.IsNullOrEmpty(message) || exception != null)
             {
 
-#if APP_REVERSE_PROXY
                 CaptureProxyLog(logLevel, name, message, exception);
-#else
-                try
-                {
-                    var s = IPCMainProcessService.Instance;
-                    var logMessage = CreateDefaultLogMessage(name, eventId.Id, message, exception);
-                    s.WriteMessage(Utf8StringLoggerProvider.ModuleName, logMessage);
-                }
-                catch
-                {
-                }
-#endif
             }
         }
     }

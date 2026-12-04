@@ -26,8 +26,6 @@ global using Avalonia.Metadata;
 [assembly: XmlnsDefinition("https://steampp.net/ui", "Mobius")]
 
 [assembly: XmlnsDefinition("https://steampp.net/services", "BD.WTTS.Services")]
-[assembly: XmlnsDefinition("https://steampp.net/services", "BD.WTTS.Plugins")]
-[assembly: XmlnsDefinition("https://steampp.net/services", "BD.WTTS.Plugins.Abstractions")]
 [assembly: XmlnsDefinition("https://steampp.net/settings", "BD.WTTS.Settings")]
 
 #endif

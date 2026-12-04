@@ -9,9 +9,6 @@ public sealed partial class MainWindowViewModel : WindowViewModel
     //[Reactive]
     //public TabItemViewModel? SelectedItem { get; set; }
 
-    [Reactive]
-    public partial int PluginCount { get; set; }
-
     #endregion
 
     public ObservableCollection<TabItemViewModel> TabItems { get; }
@@ -46,59 +43,36 @@ public sealed partial class MainWindowViewModel : WindowViewModel
             //});
         }
 
-        if (Startup.Instance.TryGetPlugins(out var plugins))
+        // 功能页由宿主程序传入（加速页），这里按用户保存的顺序重排
+        IReadOnlyList<MenuTabItemViewModel> tabItems2 =
+            tabItems.OfType<MenuTabItemViewModel>().ToArray();
+        var sortTabSettings = UISettings.SortMenuTabs.Value;
+        int OrderBy(KeyValuePair<int, MenuTabItemViewModel> m)
         {
-            PluginCount = plugins.Count;
-            var tabs = plugins.Select(static x =>
-                 {
-                     try
-                     {
-                         return x.GetMenuTabItems();
-                     }
-                     catch (Exception ex)
-                     {
-                         Log.Error(nameof(MainWindowViewModel), ex,
-                             $"({x.UniqueEnglishName}) Plugin.GetMenuTabItems fail.");
-                         return null;
-                     }
-                 })
-                .Where(static x => x != null)
-                .SelectMany(static x => x!);
-            IReadOnlyList<MenuTabItemViewModel> tabItems2 =
-                tabItems.OfType<MenuTabItemViewModel>().ToArray();
-            var sortTabSettings = UISettings.SortMenuTabs.Value;
-            int OrderBy(KeyValuePair<int, MenuTabItemViewModel> m)
+            if (sortTabSettings != null)
             {
-                if (sortTabSettings != null)
+                int i = 0;
+                foreach (var item in sortTabSettings)
                 {
-                    int i = 0;
-                    foreach (var item in sortTabSettings)
-                    {
-                        i++;
-                        if (item == m.Value.Id)
-                            return i;
-                    }
+                    i++;
+                    if (item == m.Value.Id)
+                        return i;
                 }
-                return m.Key;
             }
-            var comparer = ComparerBuilder.For<KeyValuePair<int, MenuTabItemViewModel>>()
-                .OrderBy(OrderBy)
-                .ThenBy(x => x.Value.Id);
-            var sortTabs = new SortedSet<KeyValuePair<int, MenuTabItemViewModel>>(comparer);
-            int i = byte.MaxValue;
-            foreach (var item in tabItems2)
-            {
-                sortTabs.Add(new(i, item));
-                i++;
-            }
-            foreach (var item in tabs)
-            {
-                sortTabs.Add(new(i, item));
-                i++;
-            }
-
-            tabItems = sortTabs.Select(x => x.Value).ToArray();
+            return m.Key;
         }
+        var comparer = ComparerBuilder.For<KeyValuePair<int, MenuTabItemViewModel>>()
+            .OrderBy(OrderBy)
+            .ThenBy(x => x.Value.Id);
+        var sortTabs = new SortedSet<KeyValuePair<int, MenuTabItemViewModel>>(comparer);
+        int i = byte.MaxValue;
+        foreach (var item in tabItems2)
+        {
+            sortTabs.Add(new(i, item));
+            i++;
+        }
+
+        tabItems = sortTabs.Select(x => x.Value).ToArray();
 
         TabItems = new ObservableCollection<TabItemViewModel>(tabItems);
         //SelectedItem = TabItems.FirstOrDefault();
@@ -118,25 +92,23 @@ public sealed partial class MainWindowViewModel : WindowViewModel
     async Task InitializeCoreAsync()
     {
         var startup = Startup.Instance;
-        Task pluginInitialization = Task.CompletedTask;
+        Task moduleInitialization = Task.CompletedTask;
 #if (WINDOWS || MACCATALYST || MACOS || LINUX) && !(IOS || ANDROID)
-        // Elevated operations await IPCRoot where needed. Local plugin data and
-        // Steam startup must not be gated on an unrelated process or plugin.
-        if (startup.TryGetPlugins(out var plugins))
+        // 功能模块的初始化由应用入口实现；它不应阻塞窗口显示
+        if (startup is not null)
         {
-            PluginCount = plugins.Count;
-            pluginInitialization = PluginsCore.InitializePluginsAsync(plugins);
-        }
-        try
-        {
-        }
-        catch (Exception ex)
-        {
-            Log.Error(nameof(MainWindowViewModel), ex, "Steam connection initialization failed.");
+            try
+            {
+                moduleInitialization = startup.InitializeModuleAsync().AsTask();
+            }
+            catch (Exception ex)
+            {
+                Log.Error(nameof(MainWindowViewModel), ex, "Module initialization failed.");
+            }
         }
 #endif
 
-        await pluginInitialization;
+        await moduleInitialization;
 
         if (startup.InvalidConfiguration)
         {
