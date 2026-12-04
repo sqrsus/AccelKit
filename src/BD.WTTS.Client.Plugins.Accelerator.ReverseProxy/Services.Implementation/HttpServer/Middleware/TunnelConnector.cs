@@ -66,17 +66,33 @@ sealed class TunnelConnector
         {
             yield return new IPEndPoint(address, targetPort);
         }
-        else if (reverseProxyConfig.IsMatch(targetHost) == false)
+        else if (reverseProxyConfig.TryGetDomainConfig(targetHost, out var domainConfig))
         {
-            yield return new DnsEndPoint(targetHost, targetPort);
+            // 命中加速规则：优先使用规则指定的转发目标，
+            // 否则按原域名做加速解析（DoH），保证规则里的加速地址真正生效
+            if (domainConfig is AccelerateProjectDTO project && project.Port > 0)
+            {
+                targetPort = project.Port;
+            }
+
+            if (domainConfig.IPAddress != null)
+            {
+                yield return new IPEndPoint(domainConfig.IPAddress, targetPort);
+            }
+            else
+            {
+                var forwardHost = string.IsNullOrWhiteSpace(domainConfig.ForwardDestination)
+                    ? targetHost : domainConfig.ForwardDestination;
+                var dnsEndPoint = new DnsEndPoint(forwardHost, targetPort);
+                await foreach (var item in domainResolver.ResolveAsync(dnsEndPoint, cancellationToken))
+                {
+                    yield return new IPEndPoint(item, targetPort);
+                }
+            }
         }
         else
         {
-            var dnsEndPoint = new DnsEndPoint(targetHost, targetPort);
-            await foreach (var item in domainResolver.ResolveAsync(dnsEndPoint, cancellationToken))
-            {
-                yield return new IPEndPoint(item, targetPort);
-            }
+            yield return new DnsEndPoint(targetHost, targetPort);
         }
     }
 }

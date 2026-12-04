@@ -37,7 +37,7 @@ public static class KestrelServerOptionsExtensions
             listen.UseFlowAnalyze();
             listen.Use(next => context => proxyMiddleware.InvokeAsync(next, context));
             listen.Use(next => context => tunnelPassThroughMiddleware.InvokeAsync(next, context));
-            // TODO[阶段三] SNI 透传处理器接管此处，不再通过 UseTls() 终结 TLS。
+            // CONNECT 隧道：HttpProxyMiddleware 已解析出目标主机，隧道中间件直接透传字节流
             listen.Use(next => context => tunnelMiddleware.InvokeAsync(next, context));
         });
 
@@ -111,17 +111,17 @@ public static class KestrelServerOptionsExtensions
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ListenHttpsReverseProxy(this KestrelServerOptions options)
     {
-        //var reverseProxyConfig = options.ApplicationServices.GetRequiredService<IReverseProxyConfig>();
-
         var domainResolver = options.ApplicationServices.GetRequiredService<IDomainResolver>();
         domainResolver.CheckIpv6SupportAsync();
 
         var httpsPort = IReverseProxyConfig.HttpsPort;
         options.Listen(IReverseProxyService.Constants.Instance.ProxyIp, httpsPort, listen =>
         {
-            listen.Protocols = HttpProtocols.Http1AndHttp2AndHttp3;
             listen.UseFlowAnalyze();
-            // TODO[阶段三] SNI 透传处理器接管此处，不再通过 UseTls() 终结 TLS。
+            // 不终结 TLS：由 SNI 透传处理器读取连接首包中的 ClientHello，
+            // 按 SNI 匹配规则后把字节流原样转给上游
+            var sniPassthroughHandler = options.ApplicationServices.GetRequiredService<SniPassthroughHandler>();
+            listen.Use(_ => context => sniPassthroughHandler.InvokeAsync(context));
         });
 
         var logger = options.GetLogger();

@@ -115,6 +115,10 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<TunnelPassThroughMiddleware>()
             .AddSingleton<TunnelMiddleware>()
 
+            // SNI 透传：443 监听下不终结 TLS，按 ClientHello 中的 SNI 决定上游
+            .AddSingleton<SniPassthroughOptions>()
+            .AddSingleton<SniPassthroughHandler>()
+
             //http
             .AddSingleton<HttpProxyPacMiddleware>()
             .AddSingleton<RequestLoggingMiddleware>()
